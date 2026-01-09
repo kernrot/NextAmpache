@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.compose)
-    id("kotlin-kapt")
+    //id("kotlin-kapt")
     id("kotlin-parcelize")
     // id("org.jetbrains.kotlin.plugin.compose")
     // id("dagger.hilt.android.plugin")
@@ -18,7 +18,7 @@ localProperties.load(project.rootProject.file("local.properties").inputStream())
 
 android {
     namespace = "luci.sixsixsix.powerampache2"
-    compileSdk = 35
+    compileSdk = 36
 
     val properties = Properties()
     val propertiesFile = project.rootProject.file("secrets.properties")
@@ -56,10 +56,10 @@ android {
     defaultConfig {
         applicationId = "luci.sixsixsix.powerampache2"
         minSdk = 28
-        targetSdk = 35
-        versionCode = 91
-        versionName = "1.01-85"
-        val versionQuote = "This version is powered by Back to the Future and 5/2 * (2*15 + 5 - 1)"
+        targetSdk = 35 // 36 will enforce edge-to-edge
+        versionCode = 92
+        versionName = "1.01-86"
+        val versionQuote = "This version is powered by the elliptical galaxy in the Virgo Cluster"
 
         // for the AAOS-Fork
         versionCode = versionCode!! + 10000
@@ -256,9 +256,9 @@ android {
         buildConfig = true
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.15"
-    }
+//    composeOptions {
+//        kotlinCompilerExtensionVersion = "1.5.15"
+//    }
 
     packaging {
         resources {
@@ -338,8 +338,9 @@ dependencies {
 
     // --- Dagger Hilt --- //
     implementation(libs.hilt.android)
-    kapt(libs.hilt.android.compiler)
-    kapt(libs.androidx.hilt.compiler)
+    //kapt(libs.hilt.android.compiler)
+    ksp(libs.hilt.android.compiler)
+    //kapt(libs.androidx.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.hilt.common)
     implementation(libs.androidx.hilt.work)
