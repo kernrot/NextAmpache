@@ -102,7 +102,15 @@ Github, PlayStore and Telegram releases are signed by me.
 <br>
 <h2> Plugins </h2>
 <p><b>Enhance Power Ampache 2 with custom plugins.</b><br>Available for download via your favorite app store, GitHub Releases, and Telegram.</p>
-<p>Plugin rollout will begin in the coming days/weeks; check your favorite store regularly or follow the Telegram group for updates. If you're interested in beta versions of the plugins, they will be released exclusively in the Telegram group.</p>
+
+| Plugin | Description | Link |
+|---|---|---|
+| **Android Auto** | Android Auto integration for PowerAmpache 2, enables media playback control via vehicle head units | [Play Store](https://play.google.com/store/apps/details?id=luci.sixsixsix.powerampache2.plugin) |
+| **Lyrics** | Fetches and displays lyrics in PowerAmpache 2 | [Play Store](https://play.google.com/store/apps/details?id=luci.sixsixsix.powerampache2.lyricsplugin) |
+| **Chromecast** | Casts audio from PowerAmpache 2 to Chromecast-compatible devices | [Play Store](https://play.google.com/store/apps/details?id=luci.sixsixsix.powerampache2.chromecastplugin) |
+| **Data/Info** | Fetches song/album/artist metadata from **Last.fm** and adds it on top of existing Ampache tags | Available in the **Telegram group** or the **Matrix space** plugin room |
+
+<p>If you're interested in testing the beta versions of the plugins, they will be released exclusively in the Matrix Space and the Telegram group.</p>
 
 <br>
 
@@ -225,9 +233,9 @@ Before starting any contribution, read the above document and if necessary conta
 - [x] playlist edit drag and drop
 - [ ] Android TV version
 - [x] Android widget
-- [ ] implement share with app scheme
-- [ ] Android Auto
-- [ ] Chromecast
+- [x] implement share with app scheme
+- [x] Android Auto
+- [x] Chromecast
 - [x] Improve Notifications Screen
 <br>
 
@@ -275,8 +283,9 @@ The app is currently translated in the following languages:
 <br>Italian
 <br>Japanese
 <br>Russian
+<br>Chinese
 <br><br>
-Non-English translations are usually not complete, since I keep adding new features all the time.
+Non-English translations might be incomplete, since I keep adding new features all the time.
 <br>
 In the future I will automate translation contributions, right now you have the following options.<br>
 - If you're an Android developer just create the resource directories and files and open a PR (`strings.xml` is where translatable strings are located).
