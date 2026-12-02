@@ -50,7 +50,6 @@ import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Constants.LOCAL_SCROBBLE_TIMEOUT_MS
 import luci.sixsixsix.powerampache2.common.Constants.PLAY_LOAD_TIMEOUT
 import luci.sixsixsix.powerampache2.common.Resource
-import luci.sixsixsix.powerampache2.common.isFeatureAvailable
 import luci.sixsixsix.powerampache2.common.shareLink
 import luci.sixsixsix.powerampache2.common.toMediaItem
 import luci.sixsixsix.powerampache2.domain.MusicRepository
@@ -144,15 +143,6 @@ class MainViewModel @Inject constructor(
         observePlayerEvents()
         observeSession()
         observeDownloads(application)
-
-        viewModelScope.launch {
-            delay(6000)
-            if (Constants.config.featureString.isNotBlank() &&
-                application.isFeatureAvailable(Constants.config.featureString)) {
-                // TODO: investigate if we should use a kotlin function here instead
-                System.exit(0)
-            }
-        }
     }
 
     fun currentQueue() = playlistManager.currentQueueState

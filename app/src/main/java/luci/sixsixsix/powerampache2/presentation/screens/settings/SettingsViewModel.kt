@@ -313,6 +313,13 @@ class SettingsViewModel @Inject constructor(
                 )
             }
             is SettingsEvent.OnThemeChange -> setTheme(event.newValue)
+            is SettingsEvent.OnUiScaleChange -> viewModelScope.launch {
+                val allowedScaleValues = listOf(100, 125, 150, 175, 200)
+                val snapped = allowedScaleValues.minByOrNull { kotlin.math.abs(it - event.newValue) } ?: 100
+                saveLocalSettingsUseCase(
+                    getLocalSettingsUseCase(userStateFlow.value?.username).copy(uiScale = snapped)
+                )
+            }
             SettingsEvent.DeleteDownloads -> deleteAllDownloads()
             is SettingsEvent.OnMonoValueChange -> viewModelScope.launch {
                 saveLocalSettingsUseCase(

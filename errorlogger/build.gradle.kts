@@ -19,15 +19,15 @@ android {
         properties.load(project.rootProject.file("secretsnot.properties").inputStream())
     }
 
-    val errorLogUrl = properties.getProperty("URL_ERROR_LOG")
-
+    val rawErrorLogUrl = properties.getProperty("URL_ERROR_LOG")?.trim()?.removeSurrounding("\"")
+    val errorLogUrl = if (rawErrorLogUrl.isNullOrBlank()) "https://pastebin.com/api/" else rawErrorLogUrl
 
     defaultConfig {
         minSdk = 28
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
 
-        buildConfigField("String", "URL_ERROR_LOG", "$errorLogUrl")
+        buildConfigField("String", "URL_ERROR_LOG", "\"$errorLogUrl\"")
     }
 
     buildTypes {

@@ -5,6 +5,12 @@
 <!--    <permission android:name="@string/permission_plugin_info" android:protectionLevel="normal" />-->
 <!--    <permission android:name="@string/permission_plugin_lyrics" android:protectionLevel="normal" />-->
 
+    <!-- Automotive OS hardware feature declarations -->
+    <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
@@ -36,14 +42,26 @@
         android:theme="@style/Theme.PowerAmpache2"
         android:networkSecurityConfig="@xml/network_security_config"
         tools:targetApi="31">
+
+        <!-- Automotive App Descriptor -->
+        <meta-data
+            android:name="com.android.automotive"
+            android:resource="@xml/automotive_app_desc" />
+
         <activity
             android:launchMode="singleTop"
             android:name=".presentation.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.App.Starting">
+
+            <meta-data
+                android:name="distractionOptimized"
+                android:value="true" />
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
             </intent-filter>
             <intent-filter
                 android:label="@string/intent_filter_ampache_deeplink">

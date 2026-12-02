@@ -80,6 +80,9 @@ data class LocalSettingsEntity(
 
     @ColumnInfo(name = "downloadRootUri", defaultValue = "")
     val downloadRootUri: String = "",
+
+    @ColumnInfo(name = "uiScale", defaultValue = "100")
+    val uiScale: Int = 100,
 )
 
 fun LocalSettingsEntity.toLocalSettings() = LocalSettings(
@@ -99,6 +102,7 @@ fun LocalSettingsEntity.toLocalSettings() = LocalSettings(
     //sleepTimerMinutes = sleepTimerMinutes,
     saveSongAfterPlayback = saveSongAfterPlayback,
     saveFavouriteSongAfterPlayback = saveFavouriteSongAfterPlayback,
+    uiScale = uiScale
     //downloadRootUri = downloadRootUri
 )
 
@@ -118,6 +122,7 @@ fun LocalSettings.toLocalSettingsEntity() = LocalSettingsEntity(
     isDownloadsSdCard = isDownloadsSdCard,
     saveSongAfterPlayback = saveSongAfterPlayback,
     saveFavouriteSongAfterPlayback = saveFavouriteSongAfterPlayback,
+    uiScale = uiScale
     //downloadRootUri = downloadRootUri.let { downloadRootUri.toString() } ?: "",
     //sleepTimerMinutes = sleepTimerMinutes
 )

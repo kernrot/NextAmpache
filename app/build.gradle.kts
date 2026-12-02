@@ -53,16 +53,16 @@ android {
     val localNextcloudUrl = properties.getProperty("LOCAL_NEXTCLOUD_URL")
 
     defaultConfig {
-        applicationId = "luci.sixsixsix.powerampache2"
+        applicationId = "de.kernrot.powerampache.AAOS"
         minSdk = 28
         targetSdk = 35 // 36 will enforce edge-to-edge
-        versionCode = 95
+        versionCode = 89
         versionName = "1.01-89"
         val versionQuote = "This version is powered by the elliptical galaxy in the Virgo Cluster"
 
         // for the AAOS-Fork
-        versionCode = versionCode!! + 10000
-        versionName += "-AAOS"
+        versionCode = versionCode!! + 10101
+        versionName += "-next"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -183,61 +183,31 @@ android {
         }
     }
 
-    val flavourGithub = "Github"
-    val flavourFDroid = "FDroid"
-    val flavourPlayStore = "PlayStore"
-    val flavourPlayStoreFree = "PlayStoreFree"
+    val flavourAaosNext = "aaosNext"
 
     flavorDimensions += "ampache"
     productFlavors {
-        create(flavourGithub) {
+        create(flavourAaosNext) {
             dimension = "ampache"
+            isDefault = true
+
+            versionNameSuffix = "-next"
 
             buildConfigField("boolean", "SHOW_LOGIN_SERVER_VERSION_WARNING", "true")
             buildConfigField("boolean", "HIDE_DONATION", "false")
             buildConfigField("String", "URL_ERROR_LOG", "\"https://pastebin.com/api/\"")
             buildConfigField("String", "PASTEBIN_API_KEY", pastebinApiKey)
         }
-        create(flavourFDroid) {
-            dimension = "ampache"
-            applicationIdSuffix = ".fdroid"
-            versionNameSuffix = "-fdroid"
+    }
 
-            buildConfigField("boolean", "SHOW_LOGIN_SERVER_VERSION_WARNING", "true")
-            buildConfigField("boolean", "HIDE_DONATION", "false")
-            buildConfigField("String", "URL_ERROR_LOG", "\"https://pastebin.com/api/\"")
-            buildConfigField("String", "PASTEBIN_API_KEY", pastebinApiKey)
-        }
-        create(flavourPlayStore) {
-            dimension = "ampache"
-            applicationIdSuffix = ".play"
-            versionNameSuffix = "-play"
+    tasks.register("compileDebugSources") {
+        description = "Compiles debug sources for the default flavor"
+        dependsOn("compileAaosNextDebugSources")
+    }
 
-            buildConfigField("boolean", "SHOW_LOGIN_SERVER_VERSION_WARNING", "true")
-            buildConfigField("boolean", "HIDE_DONATION", "true")
-            buildConfigField("String", "URL_ERROR_LOG", "\"https://pastebin.com/api/\"")
-            buildConfigField("String", "PASTEBIN_API_KEY", pastebinApiKey)
-        }
-        create(flavourPlayStoreFree) {
-            dimension = "ampache"
-            applicationIdSuffix = ".free"
-            versionNameSuffix = "-free"
-
-            buildConfigField("boolean", "SHOW_LOGIN_SERVER_VERSION_WARNING", "true")
-            buildConfigField("boolean", "HIDE_DONATION", "true")
-            buildConfigField("boolean", "DEMO_VERSION", "true")
-            buildConfigField("String", "DEFAULT_SERVER_URL", dogmazicUrl)
-            buildConfigField("String", "URL_ERROR_LOG", "\"https://pastebin.com/api/\"")
-            buildConfigField("String", "PASTEBIN_API_KEY", pastebinApiKey)
-            buildConfigField("String", "REMOTE_CONFIG_FILE", "\"config-dogmazic.json\"")
-
-            buildConfigField("boolean", "PLAYLISTS_ALL_SERVER_FETCH", "false")
-            buildConfigField("boolean", "PLAYLISTS_USER_FETCH", "true")
-            buildConfigField("boolean", "SMARTLISTS_USER_FETCH", "true")
-            buildConfigField("boolean", "PLAYLISTS_ADMIN_FETCH", "true")
-            buildConfigField("boolean", "SMARTLISTS_ADMIN_FETCH", "true")
-            buildConfigField("boolean", "USE_INCREMENTAL_LIMIT_ALBUMS", "false")
-        }
+    tasks.register("compileReleaseSources") {
+        description = "Compiles release sources for the default flavor"
+        dependsOn("compileAaosNextReleaseSources")
     }
 
     compileOptions {
@@ -317,7 +287,7 @@ dependencies {
     // HLS playback support with ExoPlayer
     implementation(libs.media3.exoplayer.hls)
     // DASH playback support with ExoPlayer
-    "PlayStoreImplementation"(libs.media3.exoplayer.dash)
+    implementation(libs.media3.exoplayer.dash)
     // RTSP playback support with ExoPlayer
     // implementation("androidx.media3:media3-exoplayer-rtsp:$media3Version")
     // Common functionality for media database components
@@ -354,10 +324,8 @@ dependencies {
     // JSON serialization
     implementation(libs.gson)
 
-    // ERROR REPORT, Fdroid is excluded because ACRA is reported as a tracker
-    "GithubImplementation"(project(":CrashReportHandling"))
-    "PlayStoreImplementation"(project(":CrashReportHandling"))
-    "PlayStoreFreeImplementation"(project(":CrashReportHandling"))
+    // ERROR REPORT
+    implementation(project(":CrashReportHandling"))
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

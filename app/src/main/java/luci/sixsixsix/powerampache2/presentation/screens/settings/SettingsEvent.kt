@@ -40,6 +40,7 @@ sealed class SettingsEvent {
     data object DeleteDownloads: SettingsEvent()
     data class OnStreamingQualityChange(val newValue: StreamingQuality): SettingsEvent()
     data class OnThemeChange(val newValue: PowerAmpTheme): SettingsEvent()
+    data class OnUiScaleChange(val newValue: Int): SettingsEvent()
     data class OnDownloadFavouriteAfterPlayChange(val isDownloadFavourite: Boolean): SettingsEvent()
     data object OnResetSleepTimer: SettingsEvent()
     data class OnSetSleepTimer(val timerMins: Int): SettingsEvent()

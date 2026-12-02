@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.startCastPluginActivity
 import luci.sixsixsix.powerampache2.domain.common.Constants.PLUGIN_AUTO_ACTIVITY_ID
@@ -65,6 +67,7 @@ import luci.sixsixsix.powerampache2.domain.common.Constants.PLUGIN_INFO_ACTIVITY
 import luci.sixsixsix.powerampache2.domain.common.Constants.PLUGIN_INFO_ID
 import luci.sixsixsix.powerampache2.domain.common.Constants.PLUGIN_LYRICS_ACTIVITY_ID
 import luci.sixsixsix.powerampache2.domain.common.Constants.PLUGIN_LYRICS_ID
+import luci.sixsixsix.powerampache2.presentation.LocalUnscaledDensity
 import luci.sixsixsix.powerampache2.presentation.notification.PluginSyncService
 import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsViewModel
 
@@ -76,18 +79,20 @@ fun PluginsScreen(
     pluginsViewModel: PluginsViewModel = hiltViewModel()
 ) {
     val state by pluginsViewModel.state
-    PluginsScreenContent(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(bottom = 10.dp),
-        isLoading = state.isLoading,
-        isLyricsPluginInstalled = state.isLyricsPluginInstalled,
-        isAndroidAutoPluginInstalled = state.isAndroidAutoPluginInstalled,
-        isChromecastPluginInstalled = state.isChromecastPluginInstalled,
-        isMetadataPluginInstalled = state.isMetadataPluginInstalled,
-        isExternalDataSourcePluginInstalled = state.isExternalDataSourcePluginInstalled,
-        onAutoPluginPress = { pluginsViewModel.autoPluginClientInit() }
-    )
+    CompositionLocalProvider(LocalDensity provides LocalUnscaledDensity.current) {
+        PluginsScreenContent(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 10.dp),
+            isLoading = state.isLoading,
+            isLyricsPluginInstalled = state.isLyricsPluginInstalled,
+            isAndroidAutoPluginInstalled = state.isAndroidAutoPluginInstalled,
+            isChromecastPluginInstalled = state.isChromecastPluginInstalled,
+            isMetadataPluginInstalled = state.isMetadataPluginInstalled,
+            isExternalDataSourcePluginInstalled = state.isExternalDataSourcePluginInstalled,
+            onAutoPluginPress = { pluginsViewModel.autoPluginClientInit() }
+        )
+    }
 }
 
 @Composable

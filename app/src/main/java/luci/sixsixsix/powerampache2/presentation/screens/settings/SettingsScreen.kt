@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -90,9 +91,11 @@ import luci.sixsixsix.powerampache2.presentation.common.donate_btn.DonateButtonC
 import luci.sixsixsix.powerampache2.presentation.destinations.AmpacheUserPreferencesScreenDestination
 import luci.sixsixsix.powerampache2.presentation.destinations.DebugLogsScreenDestination
 import luci.sixsixsix.powerampache2.presentation.dialogs.EraseConfirmDialog
+import luci.sixsixsix.powerampache2.presentation.LocalUnscaledDensity
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.ChooseCustomDirDownloads
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.PlayerSettingsView
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.SettingsDropDownMenu
+import luci.sixsixsix.powerampache2.presentation.screens.settings.components.SettingsSlider
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.SleepTimerSettingsView
 import luci.sixsixsix.powerampache2.ui.getTitleRes
 import luci.sixsixsix.powerampache2.ui.isThemeAvailable
@@ -107,7 +110,7 @@ private const val IS_OFFLINE_MODE_SWITCH_ENABLED = true
 private const val IS_SMART_DOWNLOADS_SWITCH_ENABLED = false
 private const val IS_AUTO_UPDATE_ENABLED = true
 private const val IS_EQUALIZER_BTN_ENABLED = true
-private const val MAX_VISIBLE_COLUMNS_ITEMS = 25
+private const val MAX_VISIBLE_COLUMNS_ITEMS = 26
 
 @Composable
 @Destination
@@ -140,36 +143,41 @@ fun SettingsScreen(
         )
     }
 
-    SettingsScreenContent(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(bottom = 10.dp),
-        userState = user,
-        serverInfo = serverInfo,
-        versionInfo = settingsViewModel.state.appVersionInfoStr,
-        powerAmpTheme = localSettingsState.theme,
-        streamingQuality = localSettingsState.streamingQuality,
-        isDownloadAfterPlayEnabled = localSettingsState.saveSongAfterPlayback,
-        isDownloadFavouriteAfterPlayEnabled = localSettingsState.saveFavouriteSongAfterPlayback,
-        remoteLoggingEnabled = localSettingsState.enableRemoteLogging,
-        hideDonationButtons = localSettingsState.hideDonationButton,
-        isNormalizeVolumeEnabled = localSettingsState.isNormalizeVolumeEnabled,
-        isMonoAudioEnabled = localSettingsState.isMonoAudioEnabled,
-        isSmartDownloadsEnabled = localSettingsState.isSmartDownloadsEnabled,
-        isAutoCheckUpdatesEnabled = localSettingsState.enableAutoUpdates,
-        isOfflineModeEnabled = offlineModeState,
-        isDownloadSdCard = localSettingsState.isDownloadsSdCard,
-        targetBufferBytes = playerSettingsState.targetBufferBytes,
-        isPrioritizeTimeOverSizeThresholds = playerSettingsState.prioritizeTimeOverSizeThresholds,
-        sleepTimerMins = playerSettingsState.sleepTimerMins,
-        endTimeStr = playerSettingsState.sleepTimerEndTime,
-        sleepTimerWaitSongEnd = playerSettingsState.sleepTimerWaitSongEnd,
-        onThemeSelected = {
-            settingsViewModel.onEvent(SettingsEvent.OnThemeChange(it))
-        },
-        onStreamingQualitySelected = {
-            settingsViewModel.onEvent(SettingsEvent.OnStreamingQualityChange(it))
-        },
+    CompositionLocalProvider(LocalDensity provides LocalUnscaledDensity.current) {
+        SettingsScreenContent(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 10.dp),
+            userState = user,
+            serverInfo = serverInfo,
+            versionInfo = settingsViewModel.state.appVersionInfoStr,
+            powerAmpTheme = localSettingsState.theme,
+            uiScale = localSettingsState.uiScale,
+            streamingQuality = localSettingsState.streamingQuality,
+            isDownloadAfterPlayEnabled = localSettingsState.saveSongAfterPlayback,
+            isDownloadFavouriteAfterPlayEnabled = localSettingsState.saveFavouriteSongAfterPlayback,
+            remoteLoggingEnabled = localSettingsState.enableRemoteLogging,
+            hideDonationButtons = localSettingsState.hideDonationButton,
+            isNormalizeVolumeEnabled = localSettingsState.isNormalizeVolumeEnabled,
+            isMonoAudioEnabled = localSettingsState.isMonoAudioEnabled,
+            isSmartDownloadsEnabled = localSettingsState.isSmartDownloadsEnabled,
+            isAutoCheckUpdatesEnabled = localSettingsState.enableAutoUpdates,
+            isOfflineModeEnabled = offlineModeState,
+            isDownloadSdCard = localSettingsState.isDownloadsSdCard,
+            targetBufferBytes = playerSettingsState.targetBufferBytes,
+            isPrioritizeTimeOverSizeThresholds = playerSettingsState.prioritizeTimeOverSizeThresholds,
+            sleepTimerMins = playerSettingsState.sleepTimerMins,
+            endTimeStr = playerSettingsState.sleepTimerEndTime,
+            sleepTimerWaitSongEnd = playerSettingsState.sleepTimerWaitSongEnd,
+            onThemeSelected = {
+                settingsViewModel.onEvent(SettingsEvent.OnThemeChange(it))
+            },
+            onUiScaleSelected = {
+                settingsViewModel.onEvent(SettingsEvent.OnUiScaleChange(it))
+            },
+            onStreamingQualitySelected = {
+                settingsViewModel.onEvent(SettingsEvent.OnStreamingQualityChange(it))
+            },
         onEnableLoggingValueChange = {
             settingsViewModel.onEvent(SettingsEvent.OnEnableRemoteLoggingSwitch(it))
         },
@@ -277,6 +285,7 @@ fun SettingsScreen(
             settingsViewModel.onEvent(SettingsEvent.OnClearCustomDirDownloads)
         }
     )
+    }
 }
 
 @Composable
@@ -317,6 +326,7 @@ fun SettingsScreenContent(
     isDownloadFavouriteAfterPlayEnabled: Boolean,
     isDownloadSdCard: Boolean,
     powerAmpTheme: PowerAmpTheme,
+    uiScale: Int = 100,
     streamingQuality: StreamingQuality,
     backBuffer: Int,
     minBuffer: Int,
@@ -332,6 +342,7 @@ fun SettingsScreenContent(
     isPrioritizeTimeOverSizeThresholds: Boolean,
     currentFolderUriStr: String?,
     onThemeSelected: (selected: PowerAmpTheme) -> Unit,
+    onUiScaleSelected: (selected: Int) -> Unit = {},
     onStreamingQualitySelected: (selected: StreamingQuality) -> Unit,
     onEnableLoggingValueChange: (newValue: Boolean) -> Unit,
     onHideDonateValueChange: (newValue: Boolean) -> Unit,
@@ -401,8 +412,29 @@ fun SettingsScreenContent(
                     items = themesDropDownItems,
                     onItemSelected = onThemeSelected
                 )
+                // UI SCALE SLIDER
+                2 -> {
+                    val allowedScaleValues = remember { listOf(100, 125, 150, 175, 200) }
+                    val currentSliderVal = allowedScaleValues.minByOrNull { kotlin.math.abs(it - uiScale) } ?: 100
+                    val offset = currentSliderVal - 100
+                    val sliderTitleStr = if (offset > 0) "+$offset" else "0"
+
+                    SettingsSlider(
+                        modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem),
+                        title = stringResource(id = R.string.settings_uiScale_title),
+                        sliderTitle = sliderTitleStr,
+                        min = 100,
+                        max = 200,
+                        steps = 3,
+                        sliderValue = currentSliderVal,
+                        onValueChange = { newValue ->
+                            val snapped = allowedScaleValues.minByOrNull { kotlin.math.abs(it - newValue) } ?: 100
+                            onUiScaleSelected(snapped)
+                        }
+                    )
+                }
                 // STREAM QUALITY PICKER
-                2 -> SettingsDropDownMenu(
+                3 -> SettingsDropDownMenu(
                     modifier = Modifier.padding(vertical = paddingVerticalItem),
                     label = stringResource(id = R.string.settings_quality_title), // "Streaming Quality"
                     currentlySelected = streamingQuality.toPowerAmpacheDropdownItem(),
@@ -410,7 +442,7 @@ fun SettingsScreenContent(
                     onItemSelected = onStreamingQualitySelected
                 )
                 // OFFLINE MODE SWITCH
-                3 -> PowerAmpSwitch(
+                4 -> PowerAmpSwitch(
                     enabled = IS_OFFLINE_MODE_SWITCH_ENABLED,
                     title = R.string.settings_offlineMode_title,
                     subtitle = R.string.settings_offlineMode_subtitle,
@@ -419,7 +451,7 @@ fun SettingsScreenContent(
                     modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
                 )
                 // DOWNLOADS ON SD CARD VS INTERNAL STORAGE
-                4 -> PowerAmpSwitch(
+                5 -> PowerAmpSwitch(
                     enabled = Constants.config.isDownloadsSdCardOptionEnabled,
                     title = R.string.settings_downloadsSdCard_title,
                     subtitle = R.string.settings_downloadsSdCard_subtitle,
@@ -427,7 +459,7 @@ fun SettingsScreenContent(
                     onCheckedChange = onSdCardDownloadValueChange,
                     modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
                 )
-                5 -> PowerAmpSwitch(
+                6 -> PowerAmpSwitch(
                     enabled = true,
                     title = R.string.settings_downloadAfterPlay_title,
                     subtitle = R.string.settings_downloadAfterPlay_subtitle,
@@ -435,14 +467,14 @@ fun SettingsScreenContent(
                     onCheckedChange = onDownloadAfterPlayChange,
                     modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
                 )
-                7 -> if (Constants.config.enableExternalDirDownloads) {
+                8 -> if (Constants.config.enableExternalDirDownloads) {
                     ChooseCustomDirDownloads(
                         currentFolderUriStr,
                         onFolderSelected = onChooseCustomDirDownloads,
                         onClearCustomDirDownloads = onClearCustomDirDownloads
                     )
                 }
-                6 -> PowerAmpSwitch(
+                7 -> PowerAmpSwitch(
                     enabled = isDownloadAfterPlayEnabled,
                     title = R.string.settings_downloadAfterPlay_onlyFavourites_title,
                     checked = isDownloadFavouriteAfterPlayEnabled,
@@ -450,7 +482,7 @@ fun SettingsScreenContent(
                     modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
                 )
                 // DELETE ALL DOWNLOADS
-                8 -> TextWithSubtitle(
+                9 -> TextWithSubtitle(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
@@ -465,7 +497,7 @@ fun SettingsScreenContent(
                 )
 
                 // PLAYER SETTINGS
-                9 -> PlayerSettingsView(
+                10 -> PlayerSettingsView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
@@ -493,7 +525,7 @@ fun SettingsScreenContent(
                     isPrioritizeTimeOverSizeThresholdsChange = isPrioritizeTimeOverSizeThresholds,
                     onPrioritizeTimeOverSizeThresholdsChange = onPrioritizeTimeOverSizeThresholdsChange
                 )
-                10 -> SleepTimerSettingsView(
+                11 -> SleepTimerSettingsView(
                     sliderValue = sleepTimerMins,
                     endTimeStr = endTimeStr,
                     onReset = onResetSleepTimer,
@@ -502,7 +534,7 @@ fun SettingsScreenContent(
                     onSleepTimerWaitForSongEndChange = onSleepTimerWaitForSongEndChange
                 )
                 // NORMALIZE VOLUME SWITCH
-                11 -> PowerAmpSwitch(
+                12 -> PowerAmpSwitch(
                     enabled = IS_NORMALIZE_SWITCH_ENABLED,
                     title = R.string.settings_normalizeVolume_title,
                     subtitle = R.string.settings_normalizeVolume_subtitle,

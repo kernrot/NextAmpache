@@ -20,6 +20,7 @@ fun SettingsSlider(
     subtitle: String? = null,
     min: Int = 0,
     max: Int = 666,
+    steps: Int = 0,
     sliderValue: Int,
     onValueChange: (newValue: Int) -> Unit
 ) {
@@ -42,7 +43,7 @@ fun SettingsSlider(
                 onValueChange(newValue.toInt())
             },
             valueRange = min.toFloat()..max.toFloat(),
-            //steps = 1, // Number of steps for discrete values (optional)
+            steps = steps
         )
     }
 }

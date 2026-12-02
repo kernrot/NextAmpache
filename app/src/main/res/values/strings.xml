@@ -222,6 +222,7 @@
     <string name="menu_drawer_offline">Offline Songs</string>
 
     <string name="settings_theme_title">Pick Your Theme</string>
+    <string name="settings_uiScale_title">UI Scaling</string>
     <string name="settings_quality_title">Streaming Quality</string>
     <string name="loginScreen_useAuthToken">Use Auth Token</string>
     <string name="queue">Queue</string>

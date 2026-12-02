@@ -59,6 +59,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,6 +74,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -88,6 +90,7 @@ import kotlinx.coroutines.launch
 import luci.sixsixsix.powerampache2.BuildConfig
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.domain.models.User
+import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
 import luci.sixsixsix.powerampache2.presentation.common.CircleBackButton
 import luci.sixsixsix.powerampache2.presentation.common.DownloadProgressView
 import luci.sixsixsix.powerampache2.presentation.destinations.NotificationsScreenDestination
@@ -301,47 +304,63 @@ fun MainContentScreen(
                    }
 
                    when (val menuItem = MainContentMenuItem.toMainContentMenuItem(currentScreen)) {
-                       is MainContentMenuItem.Home -> HomeScreen(
-                           navigator = navigator,
-                           viewModel = homeScreenViewModel,
-                           onArtistPlayPressed = { artist ->
-                               homeScreenViewModel.fetchSongsFromArtist(artist) { songs ->
-                                   mainViewModel.onEvent(MainEvent.AddSongsToQueueAndPlayShuffled(songs))
+                       is MainContentMenuItem.Home -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                           HomeScreen(
+                               navigator = navigator,
+                               viewModel = homeScreenViewModel,
+                               onArtistPlayPressed = { artist ->
+                                   homeScreenViewModel.fetchSongsFromArtist(artist) { songs ->
+                                       mainViewModel.onEvent(MainEvent.AddSongsToQueueAndPlayShuffled(songs))
+                                   }
                                }
-                           }
-                       ).also { barTitle = appName }
-                       is MainContentMenuItem.Library -> TabbedLibraryView(
-                           navigator = navigator,
-                           pagerState = pagerState,
-                           mainViewModel = mainViewModel
-                       ).also { barTitle = stringResource(id = menuItem.title) }
-                       is MainContentMenuItem.Offline -> OfflineSongsMainContent(
-                           navigator = navigator,
-                           mainViewModel = mainViewModel,
-                           playlistOrQueueDialogOpen = isPlaylistAddDialogOpen,
-                           offlineScreenBarTitle = { offlineScreenStr ->
-                               barTitle = offlineScreenStr
-                           }
-                       )
+                           )
+                       }.also { barTitle = appName }
+
+                       is MainContentMenuItem.Library -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                           TabbedLibraryView(
+                               navigator = navigator,
+                               pagerState = pagerState,
+                               mainViewModel = mainViewModel
+                           )
+                       }.also { barTitle = stringResource(id = menuItem.title) }
+
+                       is MainContentMenuItem.Offline -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                           OfflineSongsMainContent(
+                               navigator = navigator,
+                               mainViewModel = mainViewModel,
+                               playlistOrQueueDialogOpen = isPlaylistAddDialogOpen,
+                               offlineScreenBarTitle = { offlineScreenStr ->
+                                   barTitle = offlineScreenStr
+                               }
+                           )
+                       }
+
                        is MainContentMenuItem.Settings -> SettingsScreen(
                            navigator = navigator,
                            settingsViewModel = settingsViewModel
                        ).also { barTitle = stringResource(id = menuItem.title) }
+
                        MainContentMenuItem.Logout -> {
                            // already handled by the drawer header
                        }
+
                        MainContentMenuItem.About -> AboutScreen(
                            navigator = navigator,
                            settingsViewModel = settingsViewModel
                        ).also { barTitle = stringResource(id = menuItem.title) }
+
                        MainContentMenuItem.Plugins -> PluginsScreen(
                            navigator = navigator,
                            settingsViewModel = settingsViewModel
                        ).also { barTitle = stringResource(id = menuItem.title) }
-                       MainContentMenuItem.Genres -> SearchResultsScreen(
-                           navigator = navigator,
-                           mainViewModel = mainViewModel,
-                           searchViewModel = searchViewModel).also {
+
+                       MainContentMenuItem.Genres -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                           SearchResultsScreen(
+                               navigator = navigator,
+                               mainViewModel = mainViewModel,
+                               searchViewModel = searchViewModel
+                           )
+                       }.also {
                            barTitle = stringResource(id = menuItem.title)
                        }
                    }

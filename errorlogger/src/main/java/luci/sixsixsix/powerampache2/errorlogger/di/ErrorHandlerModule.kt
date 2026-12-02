@@ -38,9 +38,16 @@ import javax.inject.Singleton
 object ErrorHandlerModule {
     @Provides
     @Singleton
-    fun provideErrorHandlerApi(): ErrorHandlerApi =
-        Retrofit.Builder()
-            .baseUrl(BuildConfig.URL_ERROR_LOG)
+    fun provideErrorHandlerApi(): ErrorHandlerApi {
+        var url = BuildConfig.URL_ERROR_LOG.trim().removeSurrounding("\"").ifBlank { "https://pastebin.com/api/" }
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            url = "https://$url"
+        }
+        if (!url.endsWith("/")) {
+            url = "$url/"
+        }
+        return Retrofit.Builder()
+            .baseUrl(url)
             .client(
                 OkHttpClient.Builder()
                     .retryOnConnectionFailure(false) // do not retry
@@ -51,5 +58,6 @@ object ErrorHandlerModule {
             )
             .addConverterFactory(GsonConverterFactory.create())
             .build().create(ErrorHandlerApi::class.java)
+    }
 
 }

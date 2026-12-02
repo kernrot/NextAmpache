@@ -46,7 +46,8 @@ data class LocalSettings(
     //val downloadRootUri: String,
     //val sleepTimerMinutes: Int,
     val saveSongAfterPlayback: Boolean,
-    val saveFavouriteSongAfterPlayback: Boolean
+    val saveFavouriteSongAfterPlayback: Boolean,
+    val uiScale: Int = 100
 ): Parcelable {
     companion object {
         // defaults
@@ -139,6 +140,9 @@ data class LocalSettings(
 
         sbThis.append(this.saveFavouriteSongAfterPlayback)
         sbOthe.append(othe.saveFavouriteSongAfterPlayback)
+
+        sbThis.append(this.uiScale)
+        sbOthe.append(othe.uiScale)
 
 //        this.downloadRootUri?.let { downloadRootUri ->
 //            sbThis.append(downloadRootUri)

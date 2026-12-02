@@ -30,9 +30,14 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
@@ -52,6 +57,9 @@ import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainView
 import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsViewModel
 import luci.sixsixsix.powerampache2.presentation.widget.SpinItWidgetProvider
 import luci.sixsixsix.powerampache2.ui.theme.PowerAmpache2Theme
+
+val LocalUnscaledDensity = staticCompositionLocalOf { Density(1f) }
+val LocalScaledDensity = staticCompositionLocalOf { Density(1f) }
 
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
@@ -104,22 +112,39 @@ class MainActivity : ComponentActivity() {
             RandomThemeBackgroundColour.reset()
             RandomThemeBackgroundColour.isDarkTheme = isDarkTheme
 
-            PowerAmpache2Theme(
-                darkTheme = isDarkTheme,
-                dynamicColor = dynamicColour
+            val systemDensity = LocalDensity.current
+            val uiScale = localSettingsState.uiScale
+            val allowedScaleValues = remember { listOf(100, 125, 150, 175, 200) }
+            val snappedScale = allowedScaleValues.minByOrNull { kotlin.math.abs(it - uiScale) } ?: 100
+
+            val scaledDensity = remember(systemDensity, snappedScale) {
+                Density(
+                    density = systemDensity.density * (snappedScale / 100f),
+                    fontScale = systemDensity.fontScale
+                )
+            }
+
+            CompositionLocalProvider(
+                LocalUnscaledDensity provides systemDensity,
+                LocalScaledDensity provides scaledDensity
             ) {
-                // A surface container using the 'background' color from the theme
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                PowerAmpache2Theme(
+                    darkTheme = isDarkTheme,
+                    dynamicColor = dynamicColour
                 ) {
-                    MainScreen(
+                    // A surface container using the 'background' color from the theme
+                    Surface(
                         modifier = Modifier.fillMaxSize(),
-                        authViewModel = authViewModel,
-                        mainViewModel = mainViewModel,
-                        settingsViewModel = settingsViewModel
-                      //  homeScreenViewModel = homeScreenViewModel
-                    )
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        MainScreen(
+                            modifier = Modifier.fillMaxSize(),
+                            authViewModel = authViewModel,
+                            mainViewModel = mainViewModel,
+                            settingsViewModel = settingsViewModel
+                          //  homeScreenViewModel = homeScreenViewModel
+                        )
+                    }
                 }
             }
 

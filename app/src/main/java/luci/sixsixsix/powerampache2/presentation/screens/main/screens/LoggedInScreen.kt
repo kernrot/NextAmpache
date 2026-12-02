@@ -37,6 +37,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -53,6 +55,7 @@ import com.ramcosta.composedestinations.DestinationsNavHost
 import com.ramcosta.composedestinations.navigation.dependency
 import luci.sixsixsix.mrlog.L
 import luci.sixsixsix.powerampache2.R
+import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
 import luci.sixsixsix.powerampache2.presentation.NavGraphs
 import luci.sixsixsix.powerampache2.presentation.dialogs.IntroDialog
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
@@ -130,7 +133,9 @@ fun LoggedInScreen(
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
         sheetContent = {
-            SongDetailScreen(mainScaffoldState = scaffoldState, viewModel = mainViewModel)
+            CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                SongDetailScreen(mainScaffoldState = scaffoldState, viewModel = mainViewModel)
+            }
         },
         sheetDragHandle = {
             AnimatedVisibility(
@@ -146,21 +151,23 @@ fun LoggedInScreen(
         sheetPeekHeight = getPeakHeight(songState) // peek only when current song not null
     ) {
         Column {
-            DestinationsNavHost(
-                navGraph = NavGraphs.root,
-                dependenciesContainerBuilder = {
-                    // those are declared in the activity
-                    dependency(mainViewModel)
-                    dependency(authViewModel)
-                    dependency(settingsViewModel)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        top = it.calculateTopPadding(),
-                        bottom = it.calculateBottomPadding()
-                    )
-            )
+            CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                DestinationsNavHost(
+                    navGraph = NavGraphs.root,
+                    dependenciesContainerBuilder = {
+                        // those are declared in the activity
+                        dependency(mainViewModel)
+                        dependency(authViewModel)
+                        dependency(settingsViewModel)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            top = it.calculateTopPadding(),
+                            bottom = it.calculateBottomPadding()
+                        )
+                )
+            }
         }
     }
 }
