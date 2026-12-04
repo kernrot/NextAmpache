@@ -59,6 +59,7 @@ fun LoginTextFields(
     url: String,
     authToken: String,
     authTokenLoginEnabled: Boolean,
+    isNextcloudEnabled: Boolean = false,
     serverUrlVisible: Boolean = true,
     onEvent: (AuthEvent) -> Unit,
     modifier: Modifier
@@ -70,7 +71,9 @@ fun LoginTextFields(
             .padding(horizontal = dimensionResource(id = R.dimen.bottomDrawer_login_padding_horizontal))
     ) {
         // do not show warning for pre-set url clients
-        val warningText = if (BuildConfig.SHOW_LOGIN_SERVER_VERSION_WARNING && serverUrlVisible && !authTokenLoginEnabled) {
+        val warningText = if (isNextcloudEnabled) {
+            stringResource(id = R.string.loginScreen_nextcloud_warning)
+        } else if (BuildConfig.SHOW_LOGIN_SERVER_VERSION_WARNING && serverUrlVisible && !authTokenLoginEnabled) {
             Constants.config.loginWarning.ifBlank {
                 stringResource(id = R.string.loginScreen_textFields_warning)
             }
@@ -91,8 +94,23 @@ fun LoginTextFields(
             LoginTextField(
                 value = url,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                label = R.string.loginScreen_server_url
+                label = if (isNextcloudEnabled) R.string.loginScreen_nextcloud_domain else R.string.loginScreen_server_url
             ) { onEvent(AuthEvent.OnChangeServerUrl(it)) }
+
+            val resultingApi = if (isNextcloudEnabled) {
+                formatNextcloudMusicUrl(url)
+            } else {
+                if (url.isBlank()) "http://[serverUrl]/server" else url
+            }
+
+            Text(
+                modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+                text = "Resulting API: $resultingApi",
+                fontSize = 12.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Normal,
+                color = onSurfaceVariantDark
+            )
         }
 
         AnimatedVisibility(visible = !authTokenLoginEnabled) {
@@ -105,7 +123,7 @@ fun LoginTextFields(
 
                 LoginTextField(
                     value = password,
-                    label = R.string.loginScreen_password,
+                    label = if (isNextcloudEnabled) R.string.loginScreen_nextcloud_password else R.string.loginScreen_password,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {

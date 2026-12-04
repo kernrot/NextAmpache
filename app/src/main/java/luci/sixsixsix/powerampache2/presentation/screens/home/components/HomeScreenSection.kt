@@ -63,7 +63,7 @@ import luci.sixsixsix.powerampache2.presentation.destinations.PlaylistDetailScre
 import luci.sixsixsix.powerampache2.presentation.navigation.Ampache2NavGraphs
 import luci.sixsixsix.powerampache2.presentation.screens.home.HomeScreenRowItems
 
-typealias PlaylistColumn = ArrayList<Playlist>
+
 
 @Composable
 fun HomeScreenSection(
@@ -112,8 +112,17 @@ fun SectionRow(
     if(itemsRow.isNotEmpty()) {
         when (albumsRowItems) {
             is HomeScreenRowItems.Playlists -> {
-                PlaylistSectionRow(itemsRow, itemModifier) {
-                    navigator.navigate(PlaylistDetailScreenDestination(playlist = it))
+                LazyRow(modifier = Modifier.fillMaxWidth()) {
+                    items(itemsRow) { item ->
+                        if (item is Playlist) {
+                            PlaylistItemSquare(
+                                modifier = itemModifier,
+                                playlist = item
+                            ) {
+                                navigator.navigate(PlaylistDetailScreenDestination(playlist = it))
+                            }
+                        }
+                    }
                 }
             }
             else -> {
@@ -157,40 +166,8 @@ fun SectionRow(
 }
 
 @Composable
-fun PlaylistSectionRow(
-    itemsRow: List<AmpacheModel>,
-    itemModifier: Modifier,
-    onPlaylistClick: (Playlist) -> Unit
-) {
-    LazyRow(modifier = Modifier.fillMaxWidth()) {
-        val elementsPerColumn = 2
-        val lists = ArrayList<PlaylistColumn>()
-        var currentColumn = PlaylistColumn()
-        for (el in itemsRow) {
-            if (currentColumn.size == elementsPerColumn) {
-                lists.add(currentColumn)
-                currentColumn = PlaylistColumn() // reset
-            }
-            currentColumn.add(el as Playlist)
-        }
-        // add the last one
-        if (currentColumn.size <= elementsPerColumn) {
-            lists.add(currentColumn)
-        }
-
-        items(lists) { column ->
-            PlaylistItemSquare(
-                modifier = itemModifier,
-                playlistColumn = column
-            ) { onPlaylistClick(it) }
-        }
-    }
-}
-
-@Composable
 private fun getItemModifier(albumsRowItems: HomeScreenRowItems, modifier: Modifier = Modifier): Modifier = when(albumsRowItems) {
-    //is HomeScreenRowItems.Recent -> modifier.size(100.dp)
-    is HomeScreenRowItems.Playlists -> modifier.heightIn(max = 120.dp)
+    is HomeScreenRowItems.Playlists -> modifier.heightIn(max = 160.dp)
     else -> modifier.heightIn(max = 260.dp)
 }
 

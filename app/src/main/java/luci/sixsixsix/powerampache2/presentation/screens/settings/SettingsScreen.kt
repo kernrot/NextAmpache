@@ -60,7 +60,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -91,7 +90,6 @@ import luci.sixsixsix.powerampache2.presentation.common.donate_btn.DonateButtonC
 import luci.sixsixsix.powerampache2.presentation.destinations.AmpacheUserPreferencesScreenDestination
 import luci.sixsixsix.powerampache2.presentation.destinations.DebugLogsScreenDestination
 import luci.sixsixsix.powerampache2.presentation.dialogs.EraseConfirmDialog
-import luci.sixsixsix.powerampache2.presentation.LocalUnscaledDensity
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.ChooseCustomDirDownloads
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.PlayerSettingsView
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.SettingsDropDownMenu
@@ -143,8 +141,7 @@ fun SettingsScreen(
         )
     }
 
-    CompositionLocalProvider(LocalDensity provides LocalUnscaledDensity.current) {
-        SettingsScreenContent(
+    SettingsScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = 10.dp),
@@ -285,7 +282,6 @@ fun SettingsScreen(
             settingsViewModel.onEvent(SettingsEvent.OnClearCustomDirDownloads)
         }
     )
-    }
 }
 
 @Composable

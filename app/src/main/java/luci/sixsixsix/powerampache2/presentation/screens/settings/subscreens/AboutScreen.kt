@@ -47,9 +47,6 @@ import luci.sixsixsix.powerampache2.common.Constants.GPLV3_URL
 import luci.sixsixsix.powerampache2.common.fontDimensionResource
 import luci.sixsixsix.powerampache2.domain.models.ServerInfo
 import luci.sixsixsix.powerampache2.domain.models.User
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
-import luci.sixsixsix.powerampache2.presentation.LocalUnscaledDensity
 import luci.sixsixsix.powerampache2.presentation.common.DividerSeparator
 import luci.sixsixsix.powerampache2.presentation.common.TextWithOverline
 import luci.sixsixsix.powerampache2.presentation.common.donate_btn.DonateButton
@@ -69,8 +66,7 @@ fun AboutScreen(
 ) {
     val user by settingsViewModel.userStateFlow.collectAsState()
     val serverInfo by settingsViewModel.serverInfoStateFlow.collectAsState(ServerInfo())
-    CompositionLocalProvider(LocalDensity provides LocalUnscaledDensity.current) {
-        AboutScreenContent(
+    AboutScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = 10.dp),
@@ -81,7 +77,6 @@ fun AboutScreen(
                 settingsViewModel.onEvent(SettingsEvent.GoToWebsite)
             }
         )
-    }
 }
 
 @Composable

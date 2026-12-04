@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PersonAddAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -79,8 +78,6 @@ import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoginBottomDrawer
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoginButton
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoginDialog
-import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.SignUpBottomDrawer
-import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.SignUpDialog
 import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsEvent
 import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsViewModel
 import luci.sixsixsix.powerampache2.ui.theme.onBackgroundDark
@@ -136,7 +133,6 @@ fun LoginScreenContent(
 ) {
     val sheetState = rememberModalBottomSheetState()
     val isLoginSheetOpen = remember { mutableStateOf(false) }
-    val isSignUpSheetOpen = remember { mutableStateOf(false) }
     var isDebugButtonsSheetOpen by remember { mutableStateOf(false) }
     val authTokenLoginEnabled = remember { mutableStateOf(false) }
     var isKillDialogOpen by remember { mutableStateOf(false) }
@@ -213,11 +209,6 @@ fun LoginScreenContent(
                         // DO NOT call onEvent(AuthEvent.Login), This is just
                         // for opening the drawer
                     }
-                    3 -> SignUpButton {
-                        isSignUpSheetOpen.value = !isSignUpSheetOpen.value
-                        // DO NOT call onEvent(AuthEvent.SignUp), This is just
-                        // for opening the drawer
-                    }
                     4 -> if (BuildConfig.ENABLE_OFFICIAL_DEMO_SERVER) {
                         DebugLoginButton(
                             server = Servers.AmpacheDemo,
@@ -279,18 +270,6 @@ fun LoginScreenContent(
         }
     }
 
-    if (isSignUpSheetOpen.value) {
-        if (showBottomDrawer) {
-            SignUpBottomDrawer(
-                sheetState = sheetState,
-                isSignUpSheetOpen = isSignUpSheetOpen,
-                onEvent = onEvent
-            )
-        } else {
-            SignUpDialog(isSignUpSheetOpen = isSignUpSheetOpen, onEvent = onEvent)
-        }
-    }
-
     if (isDebugButtonsSheetOpen) {
         ModalBottomSheet(
             sheetState = sheetState,
@@ -347,36 +326,6 @@ fun DebugLoginButtons(
             server = Servers.AmpacheDemo,
             buttonText = R.string.loginScreen_demo_server,
             onEvent = onEvent
-        )
-    }
-}
-
-@Composable
-fun SignUpButton(
-    onClick: () -> Unit
-) {
-    DefaultFullWidthButton(
-        modifier = Modifier
-            .padding(
-                horizontal = dimensionResource(id = R.dimen.bottomDrawer_login_padding_horizontal),
-                vertical = 10.dp
-            )
-            .fillMaxWidth(),
-        borderStrokeColour = colorResource(id = R.color.loginScreen_signUpButton_stroke),
-        colours = ButtonDefaults.buttonColors(
-            containerColor = colorResource(id = R.color.loginScreen_signUpButton_background),
-            contentColor = colorResource(id = R.color.loginScreen_signUpButton_foreground)
-        ),
-        onClick = onClick
-    ) {
-        Icon(imageVector = Icons.Default.PersonAddAlt, contentDescription = "Sign Up")
-        Text(
-            modifier = Modifier
-                .padding(vertical = 9.dp, horizontal = 9.dp),
-            text = stringResource(id = R.string.loginScreen_signup),
-            textAlign = TextAlign.Center,
-            //fontWeight = FontWeight.SemiBold,
-            fontSize = fontDimensionResource(id = R.dimen.button_login_text_size)
         )
     }
 }

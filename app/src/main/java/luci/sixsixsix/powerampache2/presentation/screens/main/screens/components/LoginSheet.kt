@@ -37,25 +37,37 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import luci.sixsixsix.powerampache2.BuildConfig
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.domain.common.Constants
 import luci.sixsixsix.powerampache2.presentation.screens.main.AuthEvent
+import luci.sixsixsix.powerampache2.ui.theme.onSurfaceVariantDark
 import luci.sixsixsix.powerampache2.ui.theme.surfaceContainerDark
 import luci.sixsixsix.powerampache2.ui.theme.surfaceDark
 
@@ -147,11 +159,17 @@ private fun LoginForm(
     authTokenLoginEnabled: MutableState<Boolean>,
     onEvent: (AuthEvent) -> Unit
 ) {
+    var isNextcloudEnabled by rememberSaveable { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .background(color = surfaceDark)
             .padding(top = 6.dp, bottom = 16.dp)
     ) {
+        NextcloudCheckBox(
+            isNextcloudEnabled = isNextcloudEnabled,
+            onCheckedChange = { isNextcloudEnabled = it }
+        )
         LoginTextFields(
             username = username,
             password = password,
@@ -159,6 +177,7 @@ private fun LoginForm(
             serverUrlVisible = BuildConfig.DEFAULT_SERVER_URL.isBlank(),
             authToken = authToken,
             authTokenLoginEnabled = authTokenLoginEnabled.value,
+            isNextcloudEnabled = isNextcloudEnabled,
             onEvent = onEvent,
             modifier = Modifier
                 .wrapContentHeight()
@@ -176,10 +195,31 @@ private fun LoginForm(
         Spacer(modifier = Modifier.height(10.dp))
         LoginButton(
             onEvent = {
+                if (isNextcloudEnabled) {
+                    val formattedUrl = formatNextcloudMusicUrl(url)
+                    onEvent(AuthEvent.OnChangeServerUrl(formattedUrl))
+                }
                 isLoginSheetOpen.value = false
                 onEvent(it)
             }
         )
+    }
+}
+
+@Composable
+fun NextcloudCheckBox(
+    isNextcloudEnabled: Boolean,
+    modifier: Modifier = Modifier,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = modifier.padding(horizontal = dimensionResource(id = R.dimen.bottomDrawer_login_padding_horizontal)),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Switch(checked = isNextcloudEnabled, onCheckedChange = onCheckedChange)
+        Spacer(Modifier.width(10.dp))
+        Text(text = stringResource(id = R.string.loginScreen_nextcloud_option))
     }
 }
 
@@ -218,6 +258,21 @@ fun AllowAllCertsCheckBox(
         Spacer(Modifier.width(10.dp))
         Text(text = stringResource(id = R.string.loginScreen_acceptAllCertificates))
     }
+}
+
+fun formatNextcloudMusicUrl(rawUrl: String): String {
+    var url = rawUrl.trim()
+    if (url.isBlank()) return "https://[domain]/apps/music/ampache"
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        url = "https://$url"
+    }
+    if (!url.contains("/apps/music") && !url.contains("/server")) {
+        if (url.endsWith("/")) {
+            url = url.substring(0, url.length - 1)
+        }
+        url = "$url/apps/music/ampache"
+    }
+    return url
 }
 
 @SuppressLint("UnrememberedMutableState")

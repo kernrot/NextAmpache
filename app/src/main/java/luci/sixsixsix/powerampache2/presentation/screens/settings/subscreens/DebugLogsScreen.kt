@@ -36,17 +36,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.font.FontWeight
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import luci.sixsixsix.powerampache2.R
-import luci.sixsixsix.powerampache2.presentation.LocalUnscaledDensity
 import luci.sixsixsix.powerampache2.presentation.common.CircleBackButton
 import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsViewModel
 
@@ -58,43 +55,41 @@ fun DebugLogsScreen(
     settingsViewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
 ) {
-    CompositionLocalProvider(LocalDensity provides LocalUnscaledDensity.current) {
-        val logsList = settingsViewModel.logs
-        val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
-        Scaffold(
-            modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            containerColor = Color.Transparent,
-            topBar = {
-                TopAppBar(
-                    modifier = Modifier.background(Color.Transparent),
-                    title = {
-                        Text(
-                            text = "Debug Logs",
-                            maxLines = 1,
-                            fontWeight = FontWeight.Normal,
-                        )
-                    },
-                    navigationIcon = {
-                        CircleBackButton {
-                            navigator.navigateUp()
-                        }
-                    },
-                    scrollBehavior = scrollBehavior
-                )
-            }
-        ) {
-            Surface(
-                modifier = Modifier
-                    .padding(it)
-                    .padding(top = dimensionResource(id = R.dimen.albumDetailScreen_top_padding)),
-            ) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(logsList) { singleLog ->
-                        TextField(modifier = Modifier.fillMaxWidth(),
-                            value = singleLog, onValueChange = { }, readOnly = true)
+    val logsList = settingsViewModel.logs
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+    Scaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = Color.Transparent,
+        topBar = {
+            TopAppBar(
+                modifier = Modifier.background(Color.Transparent),
+                title = {
+                    Text(
+                        text = "Debug Logs",
+                        maxLines = 1,
+                        fontWeight = FontWeight.Normal,
+                    )
+                },
+                navigationIcon = {
+                    CircleBackButton {
+                        navigator.navigateUp()
                     }
+                },
+                scrollBehavior = scrollBehavior
+            )
+        }
+    ) {
+        Surface(
+            modifier = Modifier
+                .padding(it)
+                .padding(top = dimensionResource(id = R.dimen.albumDetailScreen_top_padding)),
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(logsList) { singleLog ->
+                    TextField(modifier = Modifier.fillMaxWidth(),
+                        value = singleLog, onValueChange = { }, readOnly = true)
                 }
             }
         }

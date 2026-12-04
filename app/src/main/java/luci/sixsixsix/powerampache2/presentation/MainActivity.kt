@@ -30,6 +30,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -126,7 +128,8 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(
                 LocalUnscaledDensity provides systemDensity,
-                LocalScaledDensity provides scaledDensity
+                LocalScaledDensity provides scaledDensity,
+                LocalDensity provides scaledDensity
             ) {
                 PowerAmpache2Theme(
                     darkTheme = isDarkTheme,
@@ -187,6 +190,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
             setIntent(Intent())
+        }
+    }
+}
+
+@Preview(
+    name = "Automotive Preview",
+    device = "spec:width=1280px,height=1606px,dpi=240",
+    showBackground = true
+)
+@Composable
+fun MainActivityPreview() {
+    PowerAmpache2Theme(darkTheme = true) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
         }
     }
 }

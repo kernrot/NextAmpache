@@ -178,12 +178,12 @@ class ErrorHandlerImpl @Inject constructor(
                     }
 
                     is IOException -> {
-                        readableMessage = errorStrings.errorIoException
+                        readableMessage = formatConnectionErrorMessage(e)
                         "cannot load data IOException $exceptionString"
                     }
 
                     is HttpException -> {
-                        readableMessage = e.localizedMessage
+                        readableMessage = formatConnectionErrorMessage(e)
                         "cannot load data HttpException $exceptionString"
                     }
 
@@ -204,7 +204,7 @@ class ErrorHandlerImpl @Inject constructor(
                             ErrorType.ACCOUNT -> {
                                 // clear session and try to autologin using the saved credentials
                                 db.clearSession()
-                                readableMessage = e.musicError.errorMessage
+                                readableMessage = formatConnectionErrorMessage(e)
                             }
 
                             ErrorType.EMPTY ->
@@ -214,16 +214,16 @@ class ErrorHandlerImpl @Inject constructor(
                                 readableMessage = errorStrings.errorDuplicate
 
                             ErrorType.Other ->
-                                readableMessage = e.musicError.errorMessage
+                                readableMessage = formatConnectionErrorMessage(e)
 
                             ErrorType.SYSTEM ->
-                                readableMessage = e.musicError.errorMessage
+                                readableMessage = formatConnectionErrorMessage(e)
                         }
                         e.musicError.toString()
                     }
 
                     else -> {
-                        readableMessage = e.localizedMessage
+                        readableMessage = e.localizedMessage ?: formatConnectionErrorMessage(e)
                         "generic exception $exceptionString"
                     }
                 }
@@ -234,22 +234,67 @@ class ErrorHandlerImpl @Inject constructor(
                 logError(e, this)
                 updateErrorLogMessage(this)
                 // readable message here
-                readableMessage?.let {
-                    // TODO find a better way to not show verbose info
-                    //  ie. session expired for timestamp
-                    if (e is HttpException || e is IOException) {
-                        updateUserMessage(errorStrings.errorOffline)
-                    } else if (!readableMessage.lowercase().contains("timestamp") &&
-                        !readableMessage.lowercase().contains("expired") &&
-                        !readableMessage.lowercase().contains("session")) {
-                        updateUserMessage(readableMessage)
+                readableMessage?.let { msg ->
+                    val isLoginOrAuthorize = label.contains("authorize", ignoreCase = true) || label.contains("login", ignoreCase = true)
+                    if (isLoginOrAuthorize) {
+                        updateUserMessage(msg)
+                    } else if (e is HttpException || e is IOException) {
+                        updateUserMessage(msg)
+                    } else if (!msg.lowercase().contains("timestamp") &&
+                        !msg.lowercase().contains("expired") &&
+                        !msg.lowercase().contains("session")) {
+                        updateUserMessage(msg)
                     } else if (e is UserNotEnabledException) {
-                        updateUserMessage(readableMessage)
+                        updateUserMessage(msg)
                     }
                 }
                 onError(this, e)
                 L.e(readableMessage, e)
             }
+    }
+
+    private fun formatConnectionErrorMessage(e: Throwable): String {
+        val causeMsg = e.cause?.message
+        return when (e) {
+            is java.net.UnknownHostException -> {
+                val host = e.message ?: "server"
+                "Cannot connect to Server: Unable to resolve host ($host). Check domain name."
+            }
+            is java.net.ConnectException -> {
+                val details = e.message ?: causeMsg ?: "Connection refused"
+                "Cannot connect to Server: Connection refused ($details). Check if server/port is accessible."
+            }
+            is java.net.SocketTimeoutException -> {
+                "Cannot connect to Server: Request timed out. Check server responsiveness and network."
+            }
+            is javax.net.ssl.SSLHandshakeException,
+            is javax.net.ssl.SSLException -> {
+                val msg = e.message ?: causeMsg ?: "Certificate error"
+                "Cannot connect to Server: SSL Certificate Error ($msg). Enable 'Accept all certificates' if using self-signed certs."
+            }
+            is HttpException -> {
+                val code = e.code()
+                val msg = e.message()
+                when (code) {
+                    404 -> "Cannot connect to Server: HTTP 404 Not Found ($msg). Check URL path (e.g. /apps/music/ampache)."
+                    401, 403 -> "Cannot connect to Server: HTTP $code Unauthorized. Check username and password/API token."
+                    in 500..599 -> "Cannot connect to Server: HTTP $code Internal Server Error ($msg)."
+                    else -> "Cannot connect to Server: HTTP $code $msg"
+                }
+            }
+            is IOException -> {
+                val msg = e.message ?: causeMsg ?: e.javaClass.simpleName
+                "Cannot connect to Server: $msg"
+            }
+            is MusicException -> {
+                val err = e.musicError
+                "Server Error (${err.errorCode}): ${err.errorMessage}"
+            }
+            else -> {
+                val msg = e.localizedMessage ?: e.message ?: e.javaClass.simpleName
+                "Cannot connect to Server: $msg"
+            }
+        }
     }
 
     override suspend fun logError(e: Throwable, message: String) =

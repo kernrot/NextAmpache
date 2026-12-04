@@ -23,13 +23,9 @@ package luci.sixsixsix.powerampache2.presentation.screens.home.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -46,10 +42,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.RandomThemeBackgroundColour
@@ -61,41 +59,35 @@ import luci.sixsixsix.powerampache2.domain.models.Playlist
 import luci.sixsixsix.powerampache2.domain.models.RecentPlaylist
 import luci.sixsixsix.powerampache2.domain.models.isSmartPlaylist
 
-private val width = 150.dp
-private val height = 75.dp
-
 @Composable
 fun PlaylistItemSquare(
     modifier: Modifier = Modifier,
-    playlistColumn: PlaylistColumn,
+    imageSize: Dp = dimensionResource(id = R.dimen.home_album_item_image_size_default),
+    playlist: Playlist,
     onPlaylistClick: (playlist: Playlist) -> Unit
 ) {
-    Column {
-        for(playlist in playlistColumn) {
-            ColourPlaylistHomeItem(
-                playlist = playlist,
-                modifier = modifier,
-                colour = RandomThemeBackgroundColour("${playlist.id}${playlist.name}"), // random bg colour based on hashcode
-                onPlaylistClick = onPlaylistClick
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-        }
-    }
+    ColourPlaylistHomeItem(
+        playlist = playlist,
+        modifier = modifier,
+        imageSize = imageSize,
+        colour = RandomThemeBackgroundColour("${playlist.id}${playlist.name}"),
+        onPlaylistClick = onPlaylistClick
+    )
 }
 
 @Composable
 fun ColourPlaylistHomeItem(
     playlist: Playlist,
     modifier: Modifier = Modifier,
+    imageSize: Dp = dimensionResource(id = R.dimen.home_album_item_image_size_default),
     colour: Color,
     onPlaylistClick: (playlist: Playlist) -> Unit
 ) {
+    val paddingHorizontal = dimensionResource(id = R.dimen.home_album_item_image_text_padding)
     Card(
-        //border = BorderStroke((0.5).dp, MaterialTheme.colorScheme.background),
         modifier = modifier
-            .width(width)
-            .height(height)
-            .padding(horizontal = 4.dp)
+            .size(imageSize)
+            .padding(horizontal = paddingHorizontal)
             .clickable {
                 onPlaylistClick(playlist)
             },
@@ -103,41 +95,33 @@ fun ColourPlaylistHomeItem(
             containerColor = colour
         ),
         elevation = CardDefaults.cardElevation(0.dp),
-        shape = RoundedCornerShape(5.dp)
+        shape = RoundedCornerShape(8.dp)
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize(),
-            contentAlignment = Alignment.BottomEnd
+                .fillMaxSize()
+                .padding(12.dp)
         ) {
             getIconForPlaylist(playlist)?.let { icon ->
                 Icon(
                     modifier = Modifier
-                        .size(30.dp)
-                        .padding(4.dp),
+                        .size(32.dp)
+                        .align(Alignment.TopEnd),
                     imageVector = icon,
-                    contentDescription = null,
-                    //tint = MaterialTheme.colorScheme.secondary
+                    contentDescription = null
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize(),
-                contentAlignment = Alignment.TopStart
-            ) {
-                Text(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
-                    text = playlist.name,
-                    fontSize = fontDimensionResource(id = R.dimen.home_playlist_title_fontSize),
-                    textAlign = TextAlign.Start,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    lineHeight = fontDimensionResource(id = R.dimen.home_playlist_title_lineHeight)
-                )
-            }
+            Text(
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.align(Alignment.BottomStart),
+                text = playlist.name,
+                fontSize = fontDimensionResource(id = R.dimen.home_playlist_title_fontSize),
+                textAlign = TextAlign.Start,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 3,
+                lineHeight = fontDimensionResource(id = R.dimen.home_playlist_title_lineHeight)
+            )
         }
     }
 }
@@ -154,10 +138,10 @@ private fun getIconForPlaylist(playlist: Playlist) =
         } else null
     }
 
-
 @Composable @Preview
 fun PreviewPlaylistItemHome() {
-    PlaylistItemSquare(playlistColumn = PlaylistColumn(
-        listOf(Playlist.mock(), Playlist.mock())
-    ), onPlaylistClick = { })
+    PlaylistItemSquare(
+        playlist = Playlist.mock(),
+        onPlaylistClick = { }
+    )
 }

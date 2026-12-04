@@ -25,6 +25,13 @@
     <string name="loginScreen_auth_token_warning">Auth Token Login works with servers 6.4 and up</string>
     <string name="loginScreen_login">Login</string>
     <string name="loginScreen_signup">Sign Up</string>
+    <string name="loginScreen_nextcloud_login" translatable="false">Login to Nextcloud / Music</string>
+    <string name="loginScreen_nextcloud_option" translatable="false">Nextcloud</string>
+    <string name="loginScreen_nextcloud_warning" translatable="false">Nextcloud Music Users: to LOGIN follow the instructions under Music -> Settings -> Ampache and Subsonic. (v2.0.0 or above)</string>
+    <string name="loginScreen_nextcloud_domain" translatable="false">Nextcloud Domain / URL</string>
+    <string name="loginScreen_nextcloud_username" translatable="false">Username</string>
+    <string name="loginScreen_nextcloud_password" translatable="false">API Password / Password</string>
+    <string name="loginScreen_nextcloud_info" translatable="false">Enter your Nextcloud server domain, username, and Nextcloud API/App Password.</string>
     <string name="loginScreen_demo_server">Demo</string>
     <string name="loginScreen_loading_authenticating">Connecting …</string>
     <string name="loginScreen_dogmazic_server">Dogmazic Music Server DEMO</string>

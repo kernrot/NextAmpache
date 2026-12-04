@@ -57,11 +57,8 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Constants.AMPACHE_PREFERENCE_UNDO_VISIBLE
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import luci.sixsixsix.powerampache2.domain.models.ampache.AmpachePreference
 import luci.sixsixsix.powerampache2.domain.models.ampache.AmpachePreferenceType
-import luci.sixsixsix.powerampache2.presentation.LocalUnscaledDensity
 import luci.sixsixsix.powerampache2.presentation.common.CircleBackButton
 import luci.sixsixsix.powerampache2.presentation.common.DividerSeparator
 import luci.sixsixsix.powerampache2.presentation.common.PowerAmpSwitch
@@ -78,8 +75,7 @@ fun AmpacheUserPreferencesScreen(
     viewModel: AmpacheUserPreferencesViewModel = hiltViewModel(),
     modifier: Modifier = Modifier,
 ) {
-    CompositionLocalProvider(LocalDensity provides LocalUnscaledDensity.current) {
-        val state = viewModel.state
+    val state = viewModel.state
         val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
 
         val pagerState = rememberPagerState(initialPage = 0) {
@@ -150,7 +146,6 @@ fun AmpacheUserPreferencesScreen(
                 }
             }
         }
-    }
     }
 }
 
