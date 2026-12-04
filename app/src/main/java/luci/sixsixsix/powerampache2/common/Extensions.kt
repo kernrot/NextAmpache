@@ -76,6 +76,9 @@ val Int.dpTextUnit: TextUnit
     @Composable
     get() = with(LocalDensity.current) { this@dpTextUnit.dp.toSp() }
 
+val Context.isAutomotive: Boolean
+    get() = packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+
 fun Context.shareLink(link: String) =
     startActivity(
         Intent.createChooser(

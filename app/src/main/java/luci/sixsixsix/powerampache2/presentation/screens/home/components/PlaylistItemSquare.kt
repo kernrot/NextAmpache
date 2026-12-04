@@ -76,6 +76,66 @@ fun PlaylistItemSquare(
 }
 
 @Composable
+fun QuickPlayTileSquare(
+    modifier: Modifier = Modifier,
+    imageSize: Dp = dimensionResource(id = R.dimen.home_album_item_image_size_default),
+    isLoading: Boolean = false,
+    onClick: () -> Unit
+) {
+    val paddingHorizontal = dimensionResource(id = R.dimen.home_album_item_image_text_padding)
+    val colour = MaterialTheme.colorScheme.primaryContainer
+
+    Card(
+        modifier = modifier
+            .size(imageSize)
+            .padding(horizontal = paddingHorizontal)
+            .clickable {
+                if (!isLoading) onClick()
+            },
+        colors = CardDefaults.cardColors(
+            containerColor = colour
+        ),
+        elevation = CardDefaults.cardElevation(0.dp),
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp)
+        ) {
+            if (isLoading) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .align(Alignment.TopEnd)
+                )
+            } else {
+                Icon(
+                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_tune_spinner),
+                    contentDescription = "Quick Play",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .align(Alignment.TopEnd)
+                )
+            }
+
+            Text(
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.align(Alignment.BottomStart),
+                text = androidx.compose.ui.res.stringResource(id = R.string.quick_play_title),
+                fontSize = fontDimensionResource(id = R.dimen.home_playlist_title_fontSize),
+                textAlign = TextAlign.Start,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                lineHeight = fontDimensionResource(id = R.dimen.home_playlist_title_lineHeight)
+            )
+        }
+    }
+}
+
+@Composable
 fun ColourPlaylistHomeItem(
     playlist: Playlist,
     modifier: Modifier = Modifier,

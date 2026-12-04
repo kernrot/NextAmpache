@@ -45,13 +45,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.fontDimensionResource
+import luci.sixsixsix.powerampache2.common.isAutomotive
 import luci.sixsixsix.powerampache2.presentation.common.songitem.SongItemEvent
 
 @Composable
@@ -68,7 +71,7 @@ fun SongDropDownMenu(
         expanded = isContextMenuVisible,
         offset = pressOffset.copy(
             y = pressOffset.y,
-            x = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.toDp() }
+            x = LocalConfiguration.current.screenWidthDp.dp
         ),
         onDismissRequest = onDismissRequest
     ) {
@@ -127,7 +130,7 @@ fun SongDropDownMenu(
             ) {
                 songItemEventListener(SongItemEvent.DELETE_DOWNLOADED_SONG)
             }
-        } else {
+        } else if (!LocalContext.current.isAutomotive) {
             SongDropDownMenuItem(
                 text = R.string.dropdownMenu_item_download,
                 iconImageVector = Icons.Default.Download

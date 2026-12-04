@@ -74,6 +74,13 @@ fun QueueScreen(
     queueViewModel: QueueViewModel = hiltViewModel(),
     addToPlaylistOrQueueDialogViewModel: AddToPlaylistOrQueueDialogViewModel = hiltViewModel()
 ) {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        mainViewModel.onEvent(MainEvent.SetQueueOpen(true))
+        onDispose {
+            mainViewModel.onEvent(MainEvent.SetQueueOpen(false))
+        }
+    }
+
     val queueState by queueViewModel.queueFlow.collectAsState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
     var playlistsDialogOpen by remember { mutableStateOf(AddToPlaylistOrQueueDialogOpen(false)) }

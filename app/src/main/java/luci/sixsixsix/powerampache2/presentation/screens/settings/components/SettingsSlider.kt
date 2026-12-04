@@ -7,6 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,6 +28,7 @@ fun SettingsSlider(
     sliderValue: Int,
     onValueChange: (newValue: Int) -> Unit
 ) {
+    var internalValue by remember(sliderValue) { mutableFloatStateOf(sliderValue.toFloat()) }
 
     Column(modifier = modifier) {
         TextWithSubtitle(
@@ -38,9 +43,13 @@ fun SettingsSlider(
             fontSize = 14.sp,
         )
         Slider(
-            value = sliderValue.toFloat(),
+            value = internalValue,
             onValueChange = { newValue ->
+                internalValue = newValue
                 onValueChange(newValue.toInt())
+            },
+            onValueChangeFinished = {
+                onValueChange(internalValue.toInt())
             },
             valueRange = min.toFloat()..max.toFloat(),
             steps = steps

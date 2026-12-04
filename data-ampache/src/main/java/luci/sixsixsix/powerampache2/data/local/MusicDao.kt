@@ -595,19 +595,19 @@ interface MusicDao {
 
 // --- SETTINGS ---
 
-    @Query("""SELECT * FROM localsettingsentity WHERE LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'))""")
+    @Query("""SELECT * FROM localsettingsentity WHERE LOWER(username) == LOWER(COALESCE((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'), 'luci.sixsixsix.powerampache2.user.db.pa_default_user')) OR LOWER(username) == LOWER('luci.sixsixsix.powerampache2.user.db.pa_default_user') ORDER BY CASE WHEN LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) THEN 0 ELSE 1 END LIMIT 1""")
     suspend fun getSettings(): LocalSettingsEntity?
 
-    @Query("""SELECT * FROM localsettingsentity WHERE LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'))""")
+    @Query("""SELECT * FROM localsettingsentity WHERE LOWER(username) == LOWER(COALESCE((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'), 'luci.sixsixsix.powerampache2.user.db.pa_default_user')) OR LOWER(username) == LOWER('luci.sixsixsix.powerampache2.user.db.pa_default_user') ORDER BY CASE WHEN LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) THEN 0 ELSE 1 END LIMIT 1""")
     fun settingsLiveData(): Flow<LocalSettingsEntity?>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun writeSettings(localSettingsEntity: LocalSettingsEntity)
 
-    @Query("""SELECT isOfflineModeEnabled FROM localsettingsentity WHERE LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'))""")
+    @Query("""SELECT isOfflineModeEnabled FROM localsettingsentity WHERE LOWER(username) == LOWER(COALESCE((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'), 'luci.sixsixsix.powerampache2.user.db.pa_default_user')) OR LOWER(username) == LOWER('luci.sixsixsix.powerampache2.user.db.pa_default_user') ORDER BY CASE WHEN LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) THEN 0 ELSE 1 END LIMIT 1""")
     fun offlineModeEnabledFlow(): Flow<Boolean?>
 
-    @Query("""SELECT isOfflineModeEnabled FROM localsettingsentity WHERE LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'))""")
+    @Query("""SELECT isOfflineModeEnabled FROM localsettingsentity WHERE LOWER(username) == LOWER(COALESCE((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'), 'luci.sixsixsix.powerampache2.user.db.pa_default_user')) OR LOWER(username) == LOWER('luci.sixsixsix.powerampache2.user.db.pa_default_user') ORDER BY CASE WHEN LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) THEN 0 ELSE 1 END LIMIT 1""")
     fun isOfflineModeEnabled(): Boolean?
 
 // --- GENRES ---

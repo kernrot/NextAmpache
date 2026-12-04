@@ -86,12 +86,15 @@
     <string name="quality_mediumLow_subtitle">128kbps</string>
     <string name="quality_low_title">Low Quality</string>
     <string name="quality_low_subtitle">96kbps</string>
-    <string name="theme_system_title">System Theme</string>
+    <string name="theme_system_title">System Theme (Follow System)</string>
     <string name="theme_dark_title">Dark</string>
     <string name="theme_light_title">Light</string>
-    <string name="theme_system_materialYou_title">MaterialYou System</string>
+    <string name="theme_system_materialYou_title">MaterialYou System (Follow System)</string>
     <string name="theme_dark_materialYou_title">MaterialYou Dark</string>
     <string name="theme_light_materialYou_title">MaterialYou Light</string>
+    <string name="theme_follow_system_title" translatable="false">Follow System Theme</string>
+    <string name="theme_follow_system_subtitle" translatable="false">Match system dark or light theme automatically</string>
+    <string name="quick_play_title" translatable="false">Quick Play</string>
     <string name="settings_equalizer">Equalizer</string>
     <string name="settings_normalizeVolume_title">Normalize Volume</string>
     <string name="settings_offlineMode_title">Offline Mode</string>

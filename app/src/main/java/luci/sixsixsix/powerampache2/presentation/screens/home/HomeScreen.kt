@@ -77,6 +77,8 @@ fun HomeScreen(
     navigator: DestinationsNavigator,
     viewModel: HomeScreenViewModel,
     modifier: Modifier = Modifier,
+    isQuickPlayLoading: Boolean = false,
+    onQuickPlayClick: (() -> Unit)? = null,
     onArtistPlayPressed: (Artist) -> Unit
 ) {
     val state = viewModel.state
@@ -134,7 +136,9 @@ fun HomeScreen(
                             itemsRow = it,
                             text = stringResource(it.title),
                             onArtistPlayPressed = onArtistPlayPressed,
-                            currentArtistPlayLoading = state.currentArtistPlayLoading
+                            currentArtistPlayLoading = state.currentArtistPlayLoading,
+                            isQuickPlayLoading = isQuickPlayLoading,
+                            onQuickPlayClick = onQuickPlayClick
                         )
                     }
                 }

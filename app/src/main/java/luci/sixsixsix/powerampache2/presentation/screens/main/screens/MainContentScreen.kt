@@ -273,18 +273,6 @@ fun MainContentScreen(
                         }
                     }
                 }
-            },
-            floatingActionButtonPosition = FabPosition.End,
-            floatingActionButton = {
-                AnimatedVisibility (
-                    visible = floatingActionVisible,
-                    exit = fadeOut(spring(stiffness = Spring.StiffnessVeryLow)),
-                    enter = fadeIn(spring(stiffness = Spring.StiffnessMedium))
-                ) {
-                    MainFloatingButton(dimensionResource(id = R.dimen.main_floating_button_size), mainViewModel.state.isFabLoading) {
-                        mainViewModel.onEvent(MainEvent.OnFabPress)
-                    }
-                }
             }
         ) {
             Surface(
@@ -308,6 +296,10 @@ fun MainContentScreen(
                            HomeScreen(
                                navigator = navigator,
                                viewModel = homeScreenViewModel,
+                               isQuickPlayLoading = mainViewModel.state.isFabLoading,
+                               onQuickPlayClick = {
+                                   mainViewModel.onEvent(MainEvent.OnFabPress)
+                               },
                                onArtistPlayPressed = { artist ->
                                    homeScreenViewModel.fetchSongsFromArtist(artist) { songs ->
                                        mainViewModel.onEvent(MainEvent.AddSongsToQueueAndPlayShuffled(songs))
@@ -335,24 +327,30 @@ fun MainContentScreen(
                            )
                        }
 
-                       is MainContentMenuItem.Settings -> SettingsScreen(
-                           navigator = navigator,
-                           settingsViewModel = settingsViewModel
-                       ).also { barTitle = stringResource(id = menuItem.title) }
+                       is MainContentMenuItem.Settings -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                           SettingsScreen(
+                               navigator = navigator,
+                               settingsViewModel = settingsViewModel
+                           )
+                       }.also { barTitle = stringResource(id = menuItem.title) }
 
                        MainContentMenuItem.Logout -> {
                            // already handled by the drawer header
                        }
 
-                       MainContentMenuItem.About -> AboutScreen(
-                           navigator = navigator,
-                           settingsViewModel = settingsViewModel
-                       ).also { barTitle = stringResource(id = menuItem.title) }
+                       MainContentMenuItem.About -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                           AboutScreen(
+                               navigator = navigator,
+                               settingsViewModel = settingsViewModel
+                           )
+                       }.also { barTitle = stringResource(id = menuItem.title) }
 
-                       MainContentMenuItem.Plugins -> PluginsScreen(
-                           navigator = navigator,
-                           settingsViewModel = settingsViewModel
-                       ).also { barTitle = stringResource(id = menuItem.title) }
+                       MainContentMenuItem.Plugins -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                           PluginsScreen(
+                               navigator = navigator,
+                               settingsViewModel = settingsViewModel
+                           )
+                       }.also { barTitle = stringResource(id = menuItem.title) }
 
                        MainContentMenuItem.Genres -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
                            SearchResultsScreen(

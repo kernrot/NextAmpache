@@ -32,6 +32,22 @@ object Ampache2NavGraphs {
         false
     }
 
+    fun navigateToSongDetail() = try {
+        navigator?.navigate(luci.sixsixsix.powerampache2.presentation.destinations.SongDetailScreenDestination)
+        true
+    } catch (e: Exception) {
+        L.e(e)
+        false
+    }
+
+    fun navigateToQueue() = try {
+        navigator?.navigate(luci.sixsixsix.powerampache2.presentation.destinations.QueueScreenDestination)
+        true
+    } catch (e: Exception) {
+        L.e(e)
+        false
+    }
+
 
     fun navigateToArtist(artistId: String, artist: Artist? = null) = try {
         navigator?.navigate(ArtistDetailScreenDestination(artistId = artistId, artist = artist))

@@ -77,6 +77,7 @@ import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Constants.IS_AMPACHE_DATA
 import luci.sixsixsix.powerampache2.common.exportAndShareRoomDb
 import luci.sixsixsix.powerampache2.domain.common.Constants
+import luci.sixsixsix.powerampache2.common.isAutomotive
 import luci.sixsixsix.powerampache2.domain.models.ServerInfo
 import luci.sixsixsix.powerampache2.domain.models.User
 import luci.sixsixsix.powerampache2.domain.models.settings.PowerAmpTheme
@@ -413,7 +414,7 @@ fun SettingsScreenContent(
                     val allowedScaleValues = remember { listOf(100, 125, 150, 175, 200) }
                     val currentSliderVal = allowedScaleValues.minByOrNull { kotlin.math.abs(it - uiScale) } ?: 100
                     val offset = currentSliderVal - 100
-                    val sliderTitleStr = if (offset > 0) "+$offset" else "0"
+                    val sliderTitleStr = if (offset > 0) "+$offset%" else "0%"
 
                     SettingsSlider(
                         modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem),
@@ -425,7 +426,9 @@ fun SettingsScreenContent(
                         sliderValue = currentSliderVal,
                         onValueChange = { newValue ->
                             val snapped = allowedScaleValues.minByOrNull { kotlin.math.abs(it - newValue) } ?: 100
-                            onUiScaleSelected(snapped)
+                            if (snapped != uiScale) {
+                                onUiScaleSelected(snapped)
+                            }
                         }
                     )
                 }
@@ -447,7 +450,7 @@ fun SettingsScreenContent(
                     modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
                 )
                 // DOWNLOADS ON SD CARD VS INTERNAL STORAGE
-                5 -> PowerAmpSwitch(
+                5 -> if (!LocalContext.current.isAutomotive) PowerAmpSwitch(
                     enabled = Constants.config.isDownloadsSdCardOptionEnabled,
                     title = R.string.settings_downloadsSdCard_title,
                     subtitle = R.string.settings_downloadsSdCard_subtitle,
@@ -455,7 +458,7 @@ fun SettingsScreenContent(
                     onCheckedChange = onSdCardDownloadValueChange,
                     modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
                 )
-                6 -> PowerAmpSwitch(
+                6 -> if (!LocalContext.current.isAutomotive) PowerAmpSwitch(
                     enabled = true,
                     title = R.string.settings_downloadAfterPlay_title,
                     subtitle = R.string.settings_downloadAfterPlay_subtitle,
@@ -463,14 +466,14 @@ fun SettingsScreenContent(
                     onCheckedChange = onDownloadAfterPlayChange,
                     modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
                 )
-                8 -> if (Constants.config.enableExternalDirDownloads) {
+                8 -> if (!LocalContext.current.isAutomotive && Constants.config.enableExternalDirDownloads) {
                     ChooseCustomDirDownloads(
                         currentFolderUriStr,
                         onFolderSelected = onChooseCustomDirDownloads,
                         onClearCustomDirDownloads = onClearCustomDirDownloads
                     )
                 }
-                7 -> PowerAmpSwitch(
+                7 -> if (!LocalContext.current.isAutomotive) PowerAmpSwitch(
                     enabled = isDownloadAfterPlayEnabled,
                     title = R.string.settings_downloadAfterPlay_onlyFavourites_title,
                     checked = isDownloadFavouriteAfterPlayEnabled,
@@ -478,7 +481,7 @@ fun SettingsScreenContent(
                     modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
                 )
                 // DELETE ALL DOWNLOADS
-                9 -> TextWithSubtitle(
+                9 -> if (!LocalContext.current.isAutomotive) TextWithSubtitle(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(

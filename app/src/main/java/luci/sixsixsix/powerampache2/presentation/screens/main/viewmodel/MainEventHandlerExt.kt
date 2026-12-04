@@ -32,6 +32,8 @@ import luci.sixsixsix.mrlog.L
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Constants.SEARCH_TIMEOUT
 import luci.sixsixsix.powerampache2.common.exportSong
+import luci.sixsixsix.powerampache2.common.isAutomotive
+import luci.sixsixsix.powerampache2.presentation.navigation.Ampache2NavGraphs
 import luci.sixsixsix.powerampache2.common.startCastPluginActivity
 import luci.sixsixsix.powerampache2.common.toMediaItem
 import luci.sixsixsix.powerampache2.worker.SongDownloadWorker
@@ -91,7 +93,7 @@ fun MainViewModel.handleEvent(event: MainEvent, context: Context) {
             playlistManager.addToCurrentQueue(event.song)
         is MainEvent.OnAddSongToPlaylist -> {}
         is MainEvent.OnDownloadSong ->
-            downloadSong(event.song)
+            if (!context.isAutomotive) downloadSong(event.song)
         is MainEvent.OnShareSong -> viewModelScope.launch {
             shareManager.shareSongDeepLink(context, event.song.toSong())
         }
@@ -131,7 +133,7 @@ fun MainViewModel.handleEvent(event: MainEvent, context: Context) {
         is MainEvent.OnDownloadedSongListDelete ->
             deleteDownloadedSongs(event.songs)
         is MainEvent.OnDownloadSongs ->
-            downloadSongs(event.songs)
+            if (!context.isAutomotive) downloadSongs(event.songs)
         is MainEvent.OnStopDownloadSongs -> viewModelScope.launch {
             SongDownloadWorker.stopAllDownloads(context)
             observeDownloads(context)
@@ -139,6 +141,30 @@ fun MainViewModel.handleEvent(event: MainEvent, context: Context) {
         }
         MainEvent.OnFabPress ->
             getSongsForQuickPlay()
+        MainEvent.OpenQueue -> {
+            if (state.isQueueOpen) {
+                state = state.copy(isQueueOpen = false)
+                Ampache2NavGraphs.navigator?.navigateUp()
+            } else {
+                state = state.copy(isQueueOpen = true, isSongDetailOpen = false)
+                Ampache2NavGraphs.navigateToQueue()
+            }
+        }
+        MainEvent.OpenSongDetail -> {
+            if (state.isSongDetailOpen) {
+                state = state.copy(isSongDetailOpen = false)
+                Ampache2NavGraphs.navigator?.navigateUp()
+            } else {
+                state = state.copy(isSongDetailOpen = true, isQueueOpen = false)
+                Ampache2NavGraphs.navigateToSongDetail()
+            }
+        }
+        is MainEvent.SetQueueOpen -> {
+            state = state.copy(isQueueOpen = event.isOpen)
+        }
+        is MainEvent.SetSongDetailOpen -> {
+            state = state.copy(isSongDetailOpen = event.isOpen)
+        }
         MainEvent.Reset -> {
             resetStopMusic()
         }

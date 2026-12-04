@@ -110,15 +110,15 @@ fun PlayerControls(
     modifier: Modifier = Modifier,
     onEvent: (MainEvent) -> Unit
 ) {
-    val tint = MaterialTheme.colorScheme.inverseSurface
+    val tint = MaterialTheme.colorScheme.onSurface
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(modifier = Modifier.weight(1f),
+        IconButton(
             onClick = {
-                onEvent(MainEvent.Repeat) // TODO repeat one or all
+                onEvent(MainEvent.Repeat)
             }) {
             Icon(
                 tint = tint,
@@ -130,49 +130,8 @@ fun PlayerControls(
                 contentDescription = "Repeat"
             )
         }
-        Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.player_controls_spacing)))
+
         IconButton(
-            modifier = Modifier.weight(1f),
-            onClick = {
-            }) {
-            Icon(
-                tint = tint,
-                modifier = Modifier
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onLongPress = { onEvent(MainEvent.Backwards) },
-                            onDoubleTap = { onEvent(MainEvent.Backwards) },
-                            onPress = { onEvent(MainEvent.SkipPrevious) }
-                        )
-                    },
-                imageVector = Icons.Outlined.SkipPrevious,
-                contentDescription = "SkipPrevious"
-            )
-        }
-        Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.player_controls_spacing)))
-
-        // PLAY
-        PlayButton(
-            isPlayLoading = isPlayLoading,
-            isPlaying = isPlaying,
-            isBuffering= isBuffering,
-        ) { onEvent(MainEvent.PlayPauseCurrent) }
-        Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.player_controls_spacing)))
-
-        // SKIP NEXT
-        IconButton(modifier = Modifier.weight(1f),
-            onClick = {
-                onEvent(MainEvent.SkipNext)
-            }) {
-            Icon(
-                tint = tint,
-                imageVector = Icons.Outlined.SkipNext,
-                contentDescription = "SkipNext"
-            )
-        }
-        Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.player_controls_spacing)))
-
-        IconButton(modifier = Modifier.weight(1f),
             onClick = {
                 onEvent(MainEvent.Shuffle(!shuffleOn))
             }) {

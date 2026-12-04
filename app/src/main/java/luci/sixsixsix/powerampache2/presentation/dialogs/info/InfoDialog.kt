@@ -58,6 +58,10 @@ import luci.sixsixsix.powerampache2.domain.common.toDebugMap
 import luci.sixsixsix.powerampache2.domain.models.Song
 import luci.sixsixsix.powerampache2.presentation.dialogs.textPaddingVertical
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
+
 @Composable
 fun InfoDialogBase(onDismissRequest: () -> Unit, content: @Composable (ColumnScope.() -> Unit)) {
     Dialog(
@@ -68,19 +72,21 @@ fun InfoDialogBase(onDismissRequest: () -> Unit, content: @Composable (ColumnSco
         ),
         onDismissRequest = { onDismissRequest() }
     ) {
-        Surface(
-            shape = RoundedCornerShape(dimensionResource(R.dimen.dialogInfo_roundedCorner_radius)),
-            tonalElevation = 2.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(dimensionResource(R.dimen.dialogInfo_padding)),
-        ) {
-            Column(
+        CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+            Surface(
+                shape = RoundedCornerShape(dimensionResource(R.dimen.dialogInfo_roundedCorner_radius)),
+                tonalElevation = 2.dp,
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Top,
-                content = content
-            )
+                    .fillMaxWidth()
+                    .padding(dimensionResource(R.dimen.dialogInfo_padding)),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Top,
+                    content = content
+                )
+            }
         }
     }
 }

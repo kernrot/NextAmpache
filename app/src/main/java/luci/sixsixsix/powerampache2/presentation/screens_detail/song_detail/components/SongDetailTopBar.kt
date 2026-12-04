@@ -55,12 +55,27 @@ import luci.sixsixsix.powerampache2.presentation.common.TopBarCircularProgress
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainViewModel
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import luci.sixsixsix.powerampache2.common.isAutomotive
+
+import androidx.media3.common.util.UnstableApi
+
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun SongDetailTopBar(
     modifier: Modifier = Modifier,
     mainViewModel: MainViewModel
 ) {
     val currentSongState by mainViewModel.currentSongStateFlow().collectAsState()
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLargeDisplay = context.isAutomotive || configuration.screenWidthDp >= 800
+
+    val titleFontSize = if (isLargeDisplay) 20.sp else 16.sp
+    val albumFontSize = if (isLargeDisplay) 16.sp else 14.sp
+    val closeIconSize = if (isLargeDisplay) 40.dp else 32.dp
 
     Box(
         contentAlignment = Alignment.CenterStart,
@@ -74,13 +89,12 @@ fun SongDetailTopBar(
         Icon(
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(dimensionResource(id = R.dimen.close_handle_icon_padding)),
+                .size(closeIconSize)
+                .padding(4.dp),
             imageVector = Icons.Default.KeyboardArrowDown,
             contentDescription = "close song detail screen",
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
-
-
 
         Column(modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
@@ -89,8 +103,8 @@ fun SongDetailTopBar(
             Text(
                 modifier = Modifier.basicMarquee(),
                 text = currentSongState?.title ?: ERROR_TITLE,
-                fontWeight = FontWeight.Normal,
-                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                fontSize = titleFontSize,
                 maxLines = 1,
                 textAlign = TextAlign.Center
             )
@@ -99,8 +113,8 @@ fun SongDetailTopBar(
             Text(
                 modifier = Modifier.basicMarquee(),
                 text = albumYear,
-                fontWeight = FontWeight.Normal,
-                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                fontSize = albumFontSize,
                 maxLines = 1,
                 textAlign = TextAlign.Center
             )

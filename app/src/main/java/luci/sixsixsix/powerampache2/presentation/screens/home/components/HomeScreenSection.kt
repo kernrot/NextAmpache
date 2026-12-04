@@ -71,7 +71,9 @@ fun HomeScreenSection(
     itemsRow: HomeScreenRowItems,
     text: String,
     onArtistPlayPressed: (Artist) -> Unit,
-    currentArtistPlayLoading: Artist? = null
+    currentArtistPlayLoading: Artist? = null,
+    isQuickPlayLoading: Boolean = false,
+    onQuickPlayClick: (() -> Unit)? = null
 ) {
     if (itemsRow.isNotEmpty()) {
         Column {
@@ -80,7 +82,9 @@ fun HomeScreenSection(
                 navigator = navigator,
                 albumsRowItems = itemsRow,
                 onArtistPlayPressed = onArtistPlayPressed,
-                currentArtistPlayLoading = currentArtistPlayLoading
+                currentArtistPlayLoading = currentArtistPlayLoading,
+                isQuickPlayLoading = isQuickPlayLoading,
+                onQuickPlayClick = onQuickPlayClick
             )
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.home_row_spacing)))
         }
@@ -106,6 +110,8 @@ fun SectionRow(
     albumsRowItems: HomeScreenRowItems,
     onArtistPlayPressed: (Artist) -> Unit,
     currentArtistPlayLoading: Artist? = null,
+    isQuickPlayLoading: Boolean = false,
+    onQuickPlayClick: (() -> Unit)? = null
 ) {
     val itemsRow = albumsRowItems.items
     val itemModifier = getItemModifier(albumsRowItems = albumsRowItems)
@@ -113,6 +119,15 @@ fun SectionRow(
         when (albumsRowItems) {
             is HomeScreenRowItems.Playlists -> {
                 LazyRow(modifier = Modifier.fillMaxWidth()) {
+                    if (onQuickPlayClick != null) {
+                        item {
+                            QuickPlayTileSquare(
+                                modifier = itemModifier,
+                                isLoading = isQuickPlayLoading,
+                                onClick = onQuickPlayClick
+                            )
+                        }
+                    }
                     items(itemsRow) { item ->
                         if (item is Playlist) {
                             PlaylistItemSquare(

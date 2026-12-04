@@ -17,6 +17,9 @@ allprojects {
     // It prevents "Path too long" errors on Ext4 partitions
     layout.buildDirectory.set(file("/tmp/powerampache-build/${project.name}"))
 }
-tasks.register("clean", Delete::class){
-    delete(rootProject.buildDir)
+tasks.register("clean", Delete::class) {
+    delete(rootProject.layout.buildDirectory)
+    subprojects.forEach {
+        delete(it.layout.buildDirectory)
+    }
 }

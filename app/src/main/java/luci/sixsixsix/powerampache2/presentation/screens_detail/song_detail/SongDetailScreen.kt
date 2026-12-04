@@ -21,6 +21,7 @@
  */
 package luci.sixsixsix.powerampache2.presentation.screens_detail.song_detail
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.BottomSheetScaffold
@@ -49,12 +50,16 @@ import luci.sixsixsix.powerampache2.presentation.screens_detail.song_detail.comp
 import luci.sixsixsix.powerampache2.presentation.screens_detail.song_detail.components.SongDetailQueueDragHandle
 import luci.sixsixsix.powerampache2.presentation.screens_detail.song_detail.components.TabbedSongDetailView
 import androidx.compose.runtime.collectAsState
+import com.ramcosta.composedestinations.annotation.Destination
+import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@Destination(start = false)
 fun SongDetailScreen(
-    mainScaffoldState: BottomSheetScaffoldState,
+    mainScaffoldState: BottomSheetScaffoldState? = null,
+    navigator: DestinationsNavigator? = null,
     modifier: Modifier = Modifier,
     viewModel: MainViewModel,
     songDetailViewModel: SongDetailViewModel = hiltViewModel(),
@@ -66,6 +71,13 @@ fun SongDetailScreen(
     val pluginInfo by songDetailViewModel.pluginInfo.collectAsStateWithLifecycle()
     val isChromecastPluginInstalled by songDetailViewModel.isChromecastPluginInstalledStateFlow.collectAsStateWithLifecycle()
 
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        viewModel.onEvent(luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent.SetSongDetailOpen(true))
+        onDispose {
+            viewModel.onEvent(luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent.SetSongDetailOpen(false))
+        }
+    }
+
     var rememberSongId by remember { mutableStateOf(song?.id ?: "") }
 
     song?.let {
@@ -76,57 +88,17 @@ fun SongDetailScreen(
         }
     }
 
-    // if tagged lyrics are present they take priority over plugin lyrics
-    val lyrics = if (lyricsTag.isNotBlank()) lyricsTag else pluginLyrics
-
     val scaffoldState = rememberBottomSheetScaffoldState()
-    val pagerState = rememberPagerState(initialPage = 0) {
-        if (lyrics != "") { 2 } else { 1 }
-    }
-    val selectedTabIndex = remember { mutableIntStateOf(0) }
+    val effectiveScaffoldState = mainScaffoldState ?: scaffoldState
 
-    val queuePosStr = getQueuePositionStr(
-        // TODO: the line below was missing collectAsState(), which was an error. Change needs testing/confirmation
-        currentQueue = viewModel.currentQueue().collectAsState().value,
-        // currentQueuePosition is USER FACING: start from 1, not zero
-        currentQueuePosition = viewModel.currentQueuePosition() + 1,
-        isScreenOpen = scaffoldState.bottomSheetState.currentValue == SheetValue.Expanded
-        )
-    val upNextText = "${stringResource(id = R.string.player_queue_upNext)} $queuePosStr"
-    val barHeight = dimensionResource(id = R.dimen.queue_dragHandle_height)
-    BottomSheetScaffold(
-        scaffoldState = scaffoldState,
-        sheetContent = {
-            TabbedSongDetailView(
-                lyrics = lyrics,
-                pagerState = pagerState,
-                mainScaffoldState = mainScaffoldState,
-                mainViewModel = viewModel
-            )
-        },
-        sheetDragHandle = {
-            SongDetailQueueDragHandle(
-                song = song,
-                lyrics = lyrics,
-                scaffoldState = scaffoldState,
-                selectedTabIndex = selectedTabIndex,
-                upNextText = upNextText,
-                pagerState = pagerState
-            )
-        },
-        sheetShape = RectangleShape,
-        sheetSwipeEnabled = true,
-        sheetPeekHeight = barHeight
-    ) {
-        SongDetailContent(
-            mainScaffoldState = mainScaffoldState,
-            modifier = Modifier.padding(paddingValues = it),
-            mainViewModel = viewModel,
-            pluginSong = pluginInfo,
-            isChromecastPluginInstalled = isChromecastPluginInstalled,
-            addToPlaylistOrQueueDialogViewModel = addToPlaylistOrQueueDialogViewModel
-        )
-    }
+    SongDetailContent(
+        mainScaffoldState = effectiveScaffoldState,
+        modifier = modifier.fillMaxSize(),
+        mainViewModel = viewModel,
+        pluginSong = pluginInfo,
+        isChromecastPluginInstalled = isChromecastPluginInstalled,
+        addToPlaylistOrQueueDialogViewModel = addToPlaylistOrQueueDialogViewModel
+    )
 }
 
 private fun getQueuePositionStr(currentQueue: List<SongUI>, currentQueuePosition: Int, isScreenOpen: Boolean) =

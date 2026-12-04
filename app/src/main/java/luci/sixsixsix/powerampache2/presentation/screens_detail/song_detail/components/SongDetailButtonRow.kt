@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.fontDimensionResource
+import luci.sixsixsix.powerampache2.common.isAutomotive
 
 enum class SongDetailButtonEvents {
     SHARE_SONG,
@@ -71,7 +73,9 @@ fun SongDetailButtonRow(
     isOffline: Boolean,
     eventListener: (albumInfoViewEvents: SongDetailButtonEvents) -> Unit
 ) {
-    val totalButtons = 7
+    val isAutomotive = LocalContext.current.isAutomotive
+    val showDownloadBtn = !isAutomotive || isOffline
+    val totalButtons = if (showDownloadBtn) 7 else 6
     val screenW = LocalConfiguration.current.screenWidthDp.toFloat()
     val btnModifier = Modifier.width((screenW/totalButtons).dp)
 
@@ -91,20 +95,22 @@ fun SongDetailButtonRow(
         ) {
             eventListener(SongDetailButtonEvents.ADD_SONG_TO_PLAYLIST_OR_QUEUE)
         }
-        PlayerButton(
-            text = R.string.player_buttonText_download,
-            icon =
-                if (isOffline)
-                    Icons.Outlined.OfflinePin
-                else
-                    Icons.Outlined.DownloadForOffline,
-            tint = tint,
-            modifier = btnModifier
-        ) {
-            if (isOffline) {
-                eventListener(SongDetailButtonEvents.DELETE_DOWNLOADED_SONG)
-            } else {
-                eventListener(SongDetailButtonEvents.DOWNLOAD_SONG)
+        if (showDownloadBtn) {
+            PlayerButton(
+                text = R.string.player_buttonText_download,
+                icon =
+                    if (isOffline)
+                        Icons.Outlined.OfflinePin
+                    else
+                        Icons.Outlined.DownloadForOffline,
+                tint = tint,
+                modifier = btnModifier
+            ) {
+                if (isOffline) {
+                    eventListener(SongDetailButtonEvents.DELETE_DOWNLOADED_SONG)
+                } else {
+                    eventListener(SongDetailButtonEvents.DOWNLOAD_SONG)
+                }
             }
         }
         PlayerButton(

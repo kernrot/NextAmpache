@@ -57,4 +57,8 @@ sealed class MainEvent {
     data class OnExportDownloadedSong(val song: SongUI): MainEvent()
     data object OnFabPress: MainEvent()
     data object OnCastPress: MainEvent()
+    data object OpenQueue: MainEvent()
+    data object OpenSongDetail: MainEvent()
+    data class SetQueueOpen(val isOpen: Boolean): MainEvent()
+    data class SetSongDetailOpen(val isOpen: Boolean): MainEvent()
 }

@@ -31,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 
+import androidx.compose.ui.platform.LocalContext
+import luci.sixsixsix.powerampache2.common.isAutomotive
+
 @Composable
 fun ButtonDownload(
     modifier: Modifier = Modifier,
@@ -40,16 +43,20 @@ fun ButtonDownload(
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onStartDownloadClick: () -> Unit,
     onStopDownloadClick: () -> Unit
-) = ButtonWithLoadingIndicator(
-    modifier = modifier,
-    imageVector = if (!isDownloaded) (if (!isDownloading) Icons.Outlined.DownloadForOffline else Icons.Outlined.Close) else Icons.Outlined.DownloadDone,
-    imageContentDescription= "Download",
-    iconTint = iconTint,
-    background = background,
-    isLoading = isDownloading,
-    showBoth = true,
-    onClick = if (!isDownloading) onStartDownloadClick else onStopDownloadClick
-)
+) {
+    if (LocalContext.current.isAutomotive) return
+
+    ButtonWithLoadingIndicator(
+        modifier = modifier,
+        imageVector = if (!isDownloaded) (if (!isDownloading) Icons.Outlined.DownloadForOffline else Icons.Outlined.Close) else Icons.Outlined.DownloadDone,
+        imageContentDescription= "Download",
+        iconTint = iconTint,
+        background = background,
+        isLoading = isDownloading,
+        showBoth = true,
+        onClick = if (!isDownloading) onStartDownloadClick else onStopDownloadClick
+    )
+}
 
 
 @Composable @Preview

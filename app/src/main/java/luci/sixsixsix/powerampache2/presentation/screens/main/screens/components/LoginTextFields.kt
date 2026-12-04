@@ -59,7 +59,7 @@ fun LoginTextFields(
     url: String,
     authToken: String,
     authTokenLoginEnabled: Boolean,
-    isNextcloudEnabled: Boolean = false,
+    isNextcloudEnabled: Boolean = true,
     serverUrlVisible: Boolean = true,
     onEvent: (AuthEvent) -> Unit,
     modifier: Modifier

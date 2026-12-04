@@ -105,6 +105,8 @@ class MainViewModel @Inject constructor(
 ) : AndroidViewModel(application) /*, MainQueueManager*/ {
     var state by savedStateHandle.saveable { mutableStateOf(MainState()) }
 
+    val serverInfoStateFlow = musicRepository.serverInfoStateFlow
+
     val notificationQueueEmptyState = errorHandler.notificationsListStateFlow
         .map { it.isEmpty() }
         .distinctUntilChanged()

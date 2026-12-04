@@ -159,7 +159,7 @@ private fun LoginForm(
     authTokenLoginEnabled: MutableState<Boolean>,
     onEvent: (AuthEvent) -> Unit
 ) {
-    var isNextcloudEnabled by rememberSaveable { mutableStateOf(false) }
+    var isNextcloudEnabled by rememberSaveable { mutableStateOf(true) }
 
     Column(
         modifier = Modifier

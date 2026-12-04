@@ -60,8 +60,11 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +75,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.text.HtmlCompat
 import kotlinx.coroutines.launch
 import luci.sixsixsix.powerampache2.R
+import luci.sixsixsix.powerampache2.common.isAutomotive
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainViewModel
 import luci.sixsixsix.powerampache2.ui.theme.additionalColours
@@ -89,7 +93,10 @@ fun SongDetailQueueDragHandle(
     pagerState: PagerState
 ) {
     val scope = rememberCoroutineScope()
-    val barHeight = dimensionResource(id = R.dimen.queue_dragHandle_height)
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLargeDisplay = context.isAutomotive || configuration.screenWidthDp >= 800
+    val barHeight = if (isLargeDisplay) 72.dp else 60.dp
 
     Box(modifier = Modifier
         .height(barHeight)
@@ -145,7 +152,11 @@ fun SongDetailQueueTopBar(
     upNextText: String,
     showCloseIcon: Boolean = true
 ) {
-    val arrowWidth = dimensionResource(id = R.dimen.songDetail_handle_arrow_width)
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLargeDisplay = context.isAutomotive || configuration.screenWidthDp >= 800
+    val arrowWidth = if (isLargeDisplay) 64.dp else 48.dp
+
     Card(
         elevation = CardDefaults.cardElevation(0.dp),
         shape = RoundedCornerShape(0.dp),
@@ -182,11 +193,17 @@ fun DragArrowIcon(
     modifier: Modifier = Modifier,
     showCloseIcon: Boolean
 ) {
-    val icon = if(showCloseIcon)Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLargeDisplay = context.isAutomotive || configuration.screenWidthDp >= 800
+    val iconSize = if (isLargeDisplay) 40.dp else 32.dp
+
+    val icon = if(showCloseIcon) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp
     Icon(
         modifier = modifier
             .fillMaxHeight()
-            .padding(dimensionResource(id = R.dimen.close_handle_icon_padding)),
+            .size(iconSize)
+            .padding(4.dp),
         imageVector = icon,
         contentDescription = "open/close song queue screen",
         tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -314,10 +331,15 @@ fun SongHandleTabRow(
                 }
             },
             text = {
+                val context = LocalContext.current
+                val configuration = LocalConfiguration.current
+                val isLargeDisplay = context.isAutomotive || configuration.screenWidthDp >= 800
+                val tabFontSize = if (isLargeDisplay) 20.sp else 17.sp
+
                 Text(
                     text = upNextText,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = tabFontSize,
                     maxLines = 1,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Start
@@ -342,10 +364,15 @@ fun SongHandleTabRow(
                     }
                 },
                 text = {
+                    val context = LocalContext.current
+                    val configuration = LocalConfiguration.current
+                    val isLargeDisplay = context.isAutomotive || configuration.screenWidthDp >= 800
+                    val tabFontSize = if (isLargeDisplay) 20.sp else 17.sp
+
                     Text(
                         text = stringResource(id = R.string.player_queue_lyrics),
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = tabFontSize,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         textAlign = TextAlign.Center

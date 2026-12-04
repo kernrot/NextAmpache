@@ -47,7 +47,7 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun getLocalSettings(username: String?) =
         dao.getSettings()?.toLocalSettings()
-            ?: LocalSettings.defaultSettings(username)
+            ?: LocalSettings.defaultSettings(username ?: getUsername())
 
     override suspend fun saveLocalSettings(localSettings: LocalSettings) =
         dao.writeSettings(localSettings.toLocalSettingsEntity())

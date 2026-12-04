@@ -292,86 +292,53 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private fun updateSettings(transform: (LocalSettings) -> LocalSettings) {
+        viewModelScope.launch {
+            val current = localSettingsStateFlow.value
+            saveLocalSettingsUseCase(transform(current))
+        }
+    }
+
     fun onEvent(event: SettingsEvent) {
         when(event) {
-            is SettingsEvent.OnEnableRemoteLoggingSwitch -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(enableRemoteLogging = event.newValue)
-                )
-            }
-            is SettingsEvent.OnHideDonationButtonSwitch -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(hideDonationButton = event.newValue)
-                )
-            }
-            is SettingsEvent.OnStreamingQualityChange -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(streamingQuality = event.newValue)
-                )
-            }
+            is SettingsEvent.OnEnableRemoteLoggingSwitch ->
+                updateSettings { it.copy(enableRemoteLogging = event.newValue) }
+            is SettingsEvent.OnHideDonationButtonSwitch ->
+                updateSettings { it.copy(hideDonationButton = event.newValue) }
+            is SettingsEvent.OnStreamingQualityChange ->
+                updateSettings { it.copy(streamingQuality = event.newValue) }
             is SettingsEvent.OnThemeChange -> setTheme(event.newValue)
-            is SettingsEvent.OnUiScaleChange -> viewModelScope.launch {
+            is SettingsEvent.OnUiScaleChange -> {
                 val allowedScaleValues = listOf(100, 125, 150, 175, 200)
                 val snapped = allowedScaleValues.minByOrNull { kotlin.math.abs(it - event.newValue) } ?: 100
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username).copy(uiScale = snapped)
-                )
+                updateSettings { it.copy(uiScale = snapped) }
             }
             SettingsEvent.DeleteDownloads -> deleteAllDownloads()
-            is SettingsEvent.OnMonoValueChange -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(isMonoAudioEnabled = event.isMono))
-            }
-            is SettingsEvent.OnNormalizeValueChange -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(isNormalizeVolumeEnabled = event.isVolumeNormalized))
-            }
-            is SettingsEvent.OnSmartDownloadValueChange -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(isSmartDownloadsEnabled = event.isSmartDownloadEnabled)
-                )
-            }
+            is SettingsEvent.OnMonoValueChange ->
+                updateSettings { it.copy(isMonoAudioEnabled = event.isMono) }
+            is SettingsEvent.OnNormalizeValueChange ->
+                updateSettings { it.copy(isNormalizeVolumeEnabled = event.isVolumeNormalized) }
+            is SettingsEvent.OnSmartDownloadValueChange ->
+                updateSettings { it.copy(isSmartDownloadsEnabled = event.isSmartDownloadEnabled) }
             SettingsEvent.UpdateNow -> { }
-            is SettingsEvent.OnAutomaticUpdateValueChange -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(enableAutoUpdates = event.isAutoUpdate)
-                )
-            }
+            is SettingsEvent.OnAutomaticUpdateValueChange ->
+                updateSettings { it.copy(enableAutoUpdates = event.isAutoUpdate) }
 
-            SettingsEvent.OnOfflineToggle ->  viewModelScope.launch {
+            SettingsEvent.OnOfflineToggle -> viewModelScope.launch {
                 toggleOfflineMode()
             }
 
             SettingsEvent.GoToWebsite ->
                 application.openLinkInBrowser(application.getString(R.string.website))
 
-            is SettingsEvent.OnDownloadsSdCardValueChange -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(isDownloadsSdCard = event.isDownloadsSdCard)
-                )
-            }
+            is SettingsEvent.OnDownloadsSdCardValueChange ->
+                updateSettings { it.copy(isDownloadsSdCard = event.isDownloadsSdCard) }
 
-            is SettingsEvent.OnDownloadAfterPlayChange -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(saveSongAfterPlayback = event.isDownload)
-                )
-            }
+            is SettingsEvent.OnDownloadAfterPlayChange ->
+                updateSettings { it.copy(saveSongAfterPlayback = event.isDownload) }
 
-            is SettingsEvent.OnDownloadFavouriteAfterPlayChange -> viewModelScope.launch {
-                saveLocalSettingsUseCase(
-                    getLocalSettingsUseCase(userStateFlow.value?.username)
-                        .copy(saveFavouriteSongAfterPlayback = event.isDownloadFavourite)
-                )
-            }
+            is SettingsEvent.OnDownloadFavouriteAfterPlayChange ->
+                updateSettings { it.copy(saveFavouriteSongAfterPlayback = event.isDownloadFavourite) }
 
             SettingsEvent.OnResetSleepTimer -> {
                 // calling resetSleepTimerUseCase() will also cancel the alarm
@@ -447,9 +414,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             // colours are static and depend on the hash of the object, reset if changing theme
             RandomThemeBackgroundColour.resetColours()
-            saveLocalSettingsUseCase(
-                getLocalSettingsUseCase(userStateFlow.value?.username).copy(theme = theme)
-            )
+            updateSettings { it.copy(theme = theme) }
         }
     }
 

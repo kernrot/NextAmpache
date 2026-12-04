@@ -27,6 +27,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,12 +36,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
@@ -53,13 +58,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -68,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil.compose.AsyncImage
 import luci.sixsixsix.powerampache2.R
+import luci.sixsixsix.powerampache2.common.isAutomotive
 import luci.sixsixsix.powerampache2.domain.common.WeakContext
 import luci.sixsixsix.powerampache2.player.RepeatMode
 import luci.sixsixsix.powerampache2.presentation.common.PlayButton
@@ -75,27 +84,36 @@ import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainViewModel
 
+import androidx.compose.ui.graphics.RectangleShape
+
+import luci.sixsixsix.powerampache2.domain.models.ServerInfo
+
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun MiniPlayer(
     modifier: Modifier = Modifier,
-    mainViewModel: MainViewModel
+    mainViewModel: MainViewModel,
+    isQueueOpen: Boolean = mainViewModel.state.isQueueOpen,
+    isSongDetailOpen: Boolean = mainViewModel.state.isSongDetailOpen,
+    onQueueToggleClick: () -> Unit = { mainViewModel.onEvent(MainEvent.OpenQueue) }
 ) {
     val currentSongState by mainViewModel.currentSongStateFlow().collectAsState()
+    val serverInfo by mainViewModel.serverInfoStateFlow.collectAsState(ServerInfo())
 
-    AnimatedVisibility(currentSongState != null) {
-        currentSongState?.let {song ->
-            MiniPlayerContent(
-                song = song,
-                modifier = modifier,
-                shuffleOn = mainViewModel.shuffleOn,
-                repeatMode = mainViewModel.repeatMode,
-                isPlaying = mainViewModel.isPlaying,
-                isBuffering = mainViewModel.isBuffering,
-                isPlayLoading = mainViewModel.isPlayLoading()
-            ) { event ->
-                mainViewModel.onEvent(event)
-            }
-        }
+    MiniPlayerContent(
+        song = currentSongState,
+        serverInfo = serverInfo,
+        modifier = modifier.fillMaxSize(),
+        shuffleOn = mainViewModel.shuffleOn,
+        repeatMode = mainViewModel.repeatMode,
+        isPlaying = mainViewModel.isPlaying,
+        isBuffering = mainViewModel.isBuffering,
+        isPlayLoading = mainViewModel.isPlayLoading(),
+        isQueueOpen = isQueueOpen,
+        isSongDetailOpen = isSongDetailOpen,
+        onQueueToggleClick = onQueueToggleClick
+    ) { event ->
+        mainViewModel.onEvent(event)
     }
 }
 
@@ -103,7 +121,8 @@ fun MiniPlayer(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MiniPlayerContent(
-    song: SongUI,
+    song: SongUI?,
+    serverInfo: ServerInfo? = null,
     isPlaying: Boolean,
     isPlayLoading: Boolean,
     isBuffering: Boolean,
@@ -111,9 +130,48 @@ fun MiniPlayerContent(
     shuffleOn: Boolean,
     repeatMode: RepeatMode,
     modifier: Modifier = Modifier,
+    isQueueOpen: Boolean = false,
+    isSongDetailOpen: Boolean = false,
+    onQueueToggleClick: () -> Unit = {},
     onEvent: (MainEvent) -> Unit
 ) {
     val weakContext = WeakContext(LocalContext.current.applicationContext)
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLargeDisplay = context.isAutomotive || configuration.screenWidthDp >= 800
+
+    val titleFontSize = if (isLargeDisplay) 20.sp else 16.sp
+    val artistFontSize = if (isLargeDisplay) 16.sp else 14.sp
+    val iconMinSize = if (isLargeDisplay) 32.dp else 20.dp
+    val iconMaxSize = if (isLargeDisplay) 52.dp else 40.dp
+    val playMinSize = if (isLargeDisplay) 70.dp else 60.dp
+    val playMaxSize = if (isLargeDisplay) 120.dp else 100.dp
+
+    val defaultQuickPlayText = stringResource(id = R.string.quick_play_title)
+    val displayTitle = song?.title?.ifBlank { defaultQuickPlayText } ?: defaultQuickPlayText
+
+    val subtitleText = remember(song?.artist?.name, song?.album?.name, song?.year) {
+        if (song != null) {
+            val artist = song.artist.name
+            val album = song.album.name
+            val year = song.year
+            val yearAlbum = if (year > 0 && album.isNotBlank()) {
+                "$year - $album"
+            } else if (album.isNotBlank()) {
+                album
+            } else ""
+
+            if (artist.isNotBlank() && yearAlbum.isNotBlank()) {
+                "$artist • $yearAlbum"
+            } else if (artist.isNotBlank()) {
+                artist
+            } else {
+                yearAlbum
+            }
+        } else {
+            defaultQuickPlayText
+        }
+    }
 
     Card(
         border = BorderStroke(
@@ -121,36 +179,139 @@ fun MiniPlayerContent(
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         ),
         modifier = Modifier
+            .fillMaxSize()
             .background(Color.Transparent),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(1.dp),
-        shape = RoundedCornerShape(dimensionResource(id = R.dimen.songItem_card_cornerRadius))
+        shape = RectangleShape
     ) {
         Row(
             modifier = modifier
-                .padding(vertical = 5.dp, horizontal = 5.dp)
+                .fillMaxSize()
+                .padding(vertical = if (isLargeDisplay) 6.dp else 5.dp, horizontal = if (isLargeDisplay) 8.dp else 5.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Card(
-                border = BorderStroke(
-                    width = dimensionResource(id = R.dimen.songItem_card_borderStroke),
-                    color = MaterialTheme.colorScheme.onSurface
-                ),
-                modifier = Modifier
-                    .background(Color.Transparent),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.Transparent
-                ),
-                elevation = CardDefaults.cardElevation(1.dp),
-                shape = RoundedCornerShape(dimensionResource(id = R.dimen.songItem_card_cornerRadius))
+            // LEFT: Controls
+            Row(
+                modifier = Modifier.fillMaxHeight(),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                AsyncImage(
-                    model = song.imageUrl,
-                    contentScale = ContentScale.FillHeight,
-                    placeholder = painterResource(id = R.drawable.placeholder_album),
-                    error = painterResource(id = R.drawable.placeholder_album),
-                    contentDescription = song.title,
+                IconButton(modifier = Modifier.widthIn(min = iconMinSize, max = iconMaxSize),
+                    onClick = {
+                        if (song != null) onEvent(MainEvent.SkipPrevious)
+                    }) {
+                    Icon(
+                        imageVector = Icons.Outlined.SkipPrevious,
+                        contentDescription = "SkipPrevious",
+                        modifier = Modifier.size(if (isLargeDisplay) 32.dp else 24.dp)
+                    )
+                }
+
+                Box(modifier = Modifier
+                    .aspectRatio(1f / 1f)
+                    .widthIn(min = playMinSize, max = playMaxSize)
+                    .padding(3.dp)
+                ) {
+                    PlayButton(
+                        isPlayLoading = isPlayLoading,
+                        isPlaying = isPlaying,
+                        isBuffering = isBuffering
+                    ) {
+                        if (song == null) {
+                            onEvent(MainEvent.OnFabPress)
+                        } else {
+                            onEvent(MainEvent.PlayPauseCurrent)
+                        }
+                    }
+                }
+
+                IconButton(modifier = Modifier.widthIn(min = iconMinSize, max = iconMaxSize),
+                    onClick = {
+                        if (song != null) onEvent(MainEvent.SkipNext)
+                    }) {
+                    Icon(
+                        imageVector = Icons.Outlined.SkipNext,
+                        contentDescription = "SkipNext",
+                        modifier = Modifier.size(if (isLargeDisplay) 32.dp else 24.dp)
+                    )
+                }
+            }
+
+            // Divider 1: between play controls and queue button
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight(0.55f)
+                    .width(1.dp)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Queue Button between controls and title
+            IconButton(
+                modifier = Modifier
+                    .widthIn(min = iconMinSize, max = iconMaxSize)
+                    .background(
+                        color = if (isQueueOpen) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp)
+                    ),
+                onClick = onQueueToggleClick
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                    contentDescription = stringResource(id = R.string.queue),
+                    modifier = Modifier.size(if (isLargeDisplay) 32.dp else 24.dp),
+                    tint = if (isQueueOpen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            // Divider 2: between queue button and song info
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight(0.55f)
+                    .width(1.dp)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // MIDDLE: Title / Artist Jahr-Album
+            Column(
+                modifier = Modifier
+                    .weight(1.0f)
+                    .fillMaxHeight()
+                    .background(
+                        color = if (isSongDetailOpen) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    .padding(horizontal = if (isSongDetailOpen) 6.dp else 0.dp)
+                    .clickable {
+                        onEvent(MainEvent.OpenSongDetail)
+                    },
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text(
+                    modifier = Modifier.basicMarquee(),
+                    text = displayTitle,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = titleFontSize,
+                    maxLines = 1,
+                    color = if (isSongDetailOpen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Start
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    modifier = Modifier.basicMarquee(),
+                    text = subtitleText,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = artistFontSize,
+                    maxLines = 1,
+                    color = if (isSongDetailOpen) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start
                 )
             }
 
@@ -159,97 +320,32 @@ fun MiniPlayerContent(
                     .width(dimensionResource(R.dimen.songItem_infoTextSection_spacer))
             )
 
-            Column(
+            // RIGHT: Artwork
+            Card(
+                border = BorderStroke(
+                    width = dimensionResource(id = R.dimen.songItem_card_borderStroke),
+                    color = if (isSongDetailOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                ),
                 modifier = Modifier
-                    .weight(1.0f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.Start
+                    .fillMaxHeight()
+                    .aspectRatio(1f)
+                    .background(Color.Transparent)
+                    .clickable {
+                        onEvent(MainEvent.OpenSongDetail)
+                    },
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.Transparent
+                ),
+                elevation = CardDefaults.cardElevation(1.dp),
+                shape = RoundedCornerShape(dimensionResource(id = R.dimen.songItem_card_cornerRadius))
             ) {
-                Text(
-                    modifier = Modifier.basicMarquee(),
-                    text = song.artist.name,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Start
+                AsyncImage(
+                    model = song?.imageUrl,
+                    contentScale = ContentScale.Crop,
+                    placeholder = painterResource(id = R.drawable.ic_tune_spinner),
+                    error = painterResource(id = R.drawable.placeholder_album),
+                    contentDescription = displayTitle,
                 )
-                Spacer(modifier = Modifier.width(dimensionResource(R.dimen.songItem_infoTextSection_spacer)))
-                Text(
-                    modifier = Modifier.basicMarquee(),
-                    text = song.title,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 16.sp,
-                    maxLines = 1,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Start
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxHeight(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(modifier = Modifier.widthIn(min = 20.dp, max = 40.dp),
-                    onClick = {
-                        onEvent(MainEvent.SkipPrevious)
-                    }) {
-                    Icon(
-                        imageVector = Icons.Outlined.SkipPrevious,
-                        contentDescription = "SkipPrevious"
-                    )
-                }
-
-                Box(modifier = Modifier
-                    .aspectRatio(1f / 1f)
-                    .widthIn(min = 60.dp, max = 100.dp)
-                    .padding(5.dp)
-                ) {
-                    PlayButton(
-                        isPlayLoading = isPlayLoading,
-                        isPlaying = isPlaying,
-                        isBuffering = isBuffering
-                    ) {
-                        onEvent(MainEvent.PlayPauseCurrent)
-                    }
-                }
-
-                IconButton(modifier = Modifier.widthIn(min = 20.dp, max = 40.dp),
-                    onClick = {
-                        onEvent(MainEvent.SkipNext)
-                    }) {
-                    Icon(
-                        imageVector = Icons.Outlined.SkipNext,
-                        contentDescription = "SkipNext"
-                    )
-                }
-
-                IconButton(
-                    modifier = Modifier
-                        .widthIn(min = 20.dp, max = 40.dp)
-                        ,
-                    onClick = {
-                        //showDeleteSongDialog = true
-                    }) {
-                    Icon(
-                        modifier = Modifier
-                            .widthIn(min = 20.dp, max = 40.dp)
-                            .combinedClickable(
-                                onClick = {
-                                    weakContext.get()?.let { context ->
-                                        Toast.makeText(context, R.string.miniPlayer_reset_alert_message, Toast.LENGTH_LONG).show()
-                                    }
-                                },
-                                onLongClick = {
-                                    onEvent(MainEvent.Reset)
-                                }
-                            ),
-                        imageVector = Icons.Filled.Stop,
-                        contentDescription = "stop"
-                    )
-                }
             }
         }
     }
