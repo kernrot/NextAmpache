@@ -27,15 +27,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddBox
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.OfflinePin
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,16 +50,18 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import luci.sixsixsix.powerampache2.R
-import luci.sixsixsix.powerampache2.common.fontDimensionResource
 import luci.sixsixsix.powerampache2.common.isAutomotive
+import luci.sixsixsix.powerampache2.presentation.common.LikeButton
 
 enum class SongDetailButtonEvents {
-    SHARE_SONG,
+    FAVOURITE_SONG,
     DOWNLOAD_SONG,
     DELETE_DOWNLOADED_SONG,
-    ADD_SONG_TO_PLAYLIST_OR_QUEUE,
     GO_TO_ALBUM,
     GO_TO_ARTIST,
     SHOW_INFO
@@ -71,14 +72,22 @@ fun SongDetailButtonRow(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     isOffline: Boolean,
+    isFavourite: Boolean = false,
+    isLikeLoading: Boolean = false,
     eventListener: (albumInfoViewEvents: SongDetailButtonEvents) -> Unit
 ) {
-    val isAutomotive = LocalContext.current.isAutomotive
-    val showDownloadBtn = !isAutomotive || isOffline
-    val totalButtons = if (showDownloadBtn) 7 else 6
-    val screenW = LocalConfiguration.current.screenWidthDp.toFloat()
-    val btnModifier = Modifier.width((screenW/totalButtons).dp)
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isAutomotive = context.isAutomotive
+    val isLargeDisplay = isAutomotive || configuration.screenWidthDp >= 800
 
+    val showDownloadBtn = !isAutomotive || isOffline
+    val totalButtons = if (showDownloadBtn) 5 else 4
+    val screenW = configuration.screenWidthDp.toFloat()
+    val btnModifier = Modifier.width((screenW / totalButtons).dp)
+
+    val iconSize = if (isLargeDisplay) 32.dp else 24.dp
+    val fontSize = if (isLargeDisplay) 15.sp else 12.sp
 
     Row(
         modifier = modifier
@@ -87,23 +96,72 @@ fun SongDetailButtonRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceAround
     ) {
+        // 1. Like / Favourite
+        Column(
+            modifier = btnModifier,
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LikeButton(
+                modifier = Modifier.size(if (isLargeDisplay) 44.dp else 36.dp),
+                isLikeLoading = isLikeLoading,
+                isFavourite = isFavourite
+            ) {
+                eventListener(SongDetailButtonEvents.FAVOURITE_SONG)
+            }
+            Text(
+                text = stringResource(id = R.string.home_section_title_flagged),
+                fontSize = fontSize,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                color = tint
+            )
+        }
+
+        // 2. Info
         PlayerButton(
-            text = R.string.player_buttonText_add,
-            icon = Icons.Outlined.AddBox,
+            text = R.string.player_buttonText_info,
+            icon = Icons.Outlined.Info,
             tint = tint,
+            iconSize = iconSize,
+            fontSize = fontSize,
             modifier = btnModifier
         ) {
-            eventListener(SongDetailButtonEvents.ADD_SONG_TO_PLAYLIST_OR_QUEUE)
+            eventListener(SongDetailButtonEvents.SHOW_INFO)
         }
+
+        // 3. Album
+        PlayerButton(
+            text = R.string.player_buttonText_album,
+            icon = Icons.Outlined.Album,
+            tint = tint,
+            iconSize = iconSize,
+            fontSize = fontSize,
+            modifier = btnModifier
+        ) {
+            eventListener(SongDetailButtonEvents.GO_TO_ALBUM)
+        }
+
+        // 4. Artist
+        PlayerButton(
+            text = R.string.player_buttonText_artist,
+            icon = Icons.Outlined.Audiotrack,
+            tint = tint,
+            iconSize = iconSize,
+            fontSize = fontSize,
+            modifier = btnModifier
+        ) {
+            eventListener(SongDetailButtonEvents.GO_TO_ARTIST)
+        }
+
+        // 5. Download (if mobile/offline)
         if (showDownloadBtn) {
             PlayerButton(
                 text = R.string.player_buttonText_download,
-                icon =
-                    if (isOffline)
-                        Icons.Outlined.OfflinePin
-                    else
-                        Icons.Outlined.DownloadForOffline,
+                icon = if (isOffline) Icons.Outlined.OfflinePin else Icons.Outlined.DownloadForOffline,
                 tint = tint,
+                iconSize = iconSize,
+                fontSize = fontSize,
                 modifier = btnModifier
             ) {
                 if (isOffline) {
@@ -112,38 +170,6 @@ fun SongDetailButtonRow(
                     eventListener(SongDetailButtonEvents.DOWNLOAD_SONG)
                 }
             }
-        }
-        PlayerButton(
-            text = R.string.player_buttonText_share,
-            icon = Icons.Outlined.Share,
-            tint = tint,
-            modifier = btnModifier
-        ) {
-            eventListener(SongDetailButtonEvents.SHARE_SONG)
-        }
-        PlayerButton(
-            text = R.string.player_buttonText_info,
-            icon = Icons.Outlined.Info,
-            tint = tint,
-            modifier = btnModifier
-        ) {
-            eventListener(SongDetailButtonEvents.SHOW_INFO)
-        }
-        PlayerButton(
-            text = R.string.player_buttonText_album,
-            icon = Icons.Outlined.Album,
-            tint = tint,
-            modifier = btnModifier
-        ) {
-            eventListener(SongDetailButtonEvents.GO_TO_ALBUM)
-        }
-        PlayerButton(
-            text = R.string.player_buttonText_artist,
-            icon = Icons.Outlined.Audiotrack,
-            tint = tint,
-            modifier = btnModifier
-        ) {
-            eventListener(SongDetailButtonEvents.GO_TO_ARTIST)
         }
     }
 }
@@ -154,6 +180,8 @@ fun PlayerButton(
     @StringRes text: Int,
     icon: ImageVector,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    iconSize: Dp = 24.dp,
+    fontSize: TextUnit = 12.sp,
     @StringRes contentDescription: Int = text,
     onClick: () -> Unit
 ) {
@@ -162,42 +190,20 @@ fun PlayerButton(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        PlayerButtonIcon(
-            icon = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            onClick = onClick
-        )
-        PlayerButtonText(text = text, tint = tint)
-    }
-}
-
-@Composable
-fun PlayerButtonText(
-    @StringRes text: Int,
-    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
-) {
-    Text(
-        text = stringResource(id = text),
-        fontSize = fontDimensionResource(id = R.dimen.player_buttonTitle_fontSize),
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        color = tint
-    )
-}
-
-@Composable
-fun PlayerButtonIcon(
-    icon: ImageVector,
-    @StringRes contentDescription: Int,
-    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    onClick: () -> Unit
-) {
-    IconButton(onClick = onClick) {
-        Icon(
-            tint = tint,
-            imageVector = icon,
-            contentDescription = stringResource(id = contentDescription)
+        IconButton(onClick = onClick) {
+            Icon(
+                tint = tint,
+                imageVector = icon,
+                contentDescription = stringResource(id = contentDescription),
+                modifier = Modifier.size(iconSize)
+            )
+        }
+        Text(
+            text = stringResource(id = text),
+            fontSize = fontSize,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            color = tint
         )
     }
 }

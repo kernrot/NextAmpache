@@ -181,7 +181,7 @@ fun SongDetailContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Title and artist, like button
+        // Title and artist
         Box(Modifier.padding(horizontal = dimensionResource(id = R.dimen.player_screen_title_padding))) {
             Column {
                 val artistName = if (currentSongState?.artists?.isNotEmpty() == true) {
@@ -212,16 +212,6 @@ fun SongDetailContent(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-
-            LikeButton(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(36.dp),
-                isLikeLoading = mainViewModel.state.isLikeLoading,
-                isFavourite = currentSongState?.flag == 1
-            ) {
-                mainViewModel.onEvent(MainEvent.FavouriteSong)
-            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -233,16 +223,15 @@ fun SongDetailContent(
                     .fillMaxWidth()
                     .padding(horizontal = dimensionResource(id = R.dimen.player_screen_padding)),
                 isOffline = isOffline,
+                isFavourite = currentSongState?.flag == 1,
+                isLikeLoading = mainViewModel.state.isLikeLoading,
                 tint = buttonsTint
             ) { event ->
                 when(event) {
-                    SongDetailButtonEvents.SHARE_SONG -> {
-                        songToShare = song
-                    }
+                    SongDetailButtonEvents.FAVOURITE_SONG ->
+                        mainViewModel.onEvent(MainEvent.FavouriteSong)
                     SongDetailButtonEvents.DOWNLOAD_SONG ->
                         mainViewModel.onEvent(MainEvent.OnDownloadSong(song))
-                    SongDetailButtonEvents.ADD_SONG_TO_PLAYLIST_OR_QUEUE ->
-                        playlistsDialogOpen = AddToPlaylistOrQueueDialogOpen(true, listOf(song))
                     SongDetailButtonEvents.GO_TO_ALBUM ->
                         currentSongState?.album?.id?.let { albumId ->
                             Ampache2NavGraphs.navigateToAlbum(albumId = albumId)
@@ -274,11 +263,6 @@ fun SongDetailContent(
             progress = mainViewModel.progress,
             durationStr = currentSongState?.totalTime() ?: "",
             progressStr = mainViewModel.progressStr,
-            isPlaying = mainViewModel.isPlaying,
-            isPlayLoading = mainViewModel.isPlayLoading(),
-            shuffleOn = mainViewModel.shuffleOn,
-            repeatMode = mainViewModel.repeatMode,
-            isBuffering = mainViewModel.isBuffering,
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()

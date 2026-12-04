@@ -21,24 +21,11 @@
  */
 package luci.sixsixsix.powerampache2.presentation.screens_detail.song_detail.components
 
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.RepeatOn
-import androidx.compose.material.icons.outlined.RepeatOneOn
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.ShuffleOn
-import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.SkipPrevious
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -52,24 +39,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import luci.sixsixsix.powerampache2.R
-import luci.sixsixsix.powerampache2.player.RepeatMode
-import luci.sixsixsix.powerampache2.presentation.common.PlayButton
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent
 import luci.sixsixsix.powerampache2.ui.theme.additionalColours
 
 @Composable
 fun SongDetailPlayerBar(
-    isPlaying:Boolean,
-    isPlayLoading:Boolean,
-    shuffleOn: Boolean,
-    isBuffering: Boolean,
-    repeatMode: RepeatMode,
     progress: Float,
     durationStr: String,
     progressStr: String,
@@ -78,8 +55,8 @@ fun SongDetailPlayerBar(
 ) {
     Column(
         modifier = modifier
-            .padding(vertical = 9.dp, horizontal = 9.dp),
-        verticalArrangement = Arrangement.SpaceEvenly,
+            .padding(vertical = 4.dp, horizontal = 8.dp),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     )  {
         PlayerTimeSlider(
@@ -88,59 +65,6 @@ fun SongDetailPlayerBar(
             progressStr = progressStr,
             onEvent = onEvent
         )
-        PlayerControls(
-            isPlaying = isPlaying,
-            isPlayLoading = isPlayLoading,
-            shuffleOn = shuffleOn,
-            repeatMode = repeatMode,
-            isBuffering = isBuffering,
-            modifier = Modifier.fillMaxWidth(),
-            onEvent = onEvent
-        )
-    }
-}
-
-@Composable
-fun PlayerControls(
-    isPlaying: Boolean,
-    isPlayLoading: Boolean,
-    isBuffering: Boolean,
-    shuffleOn: Boolean,
-    repeatMode: RepeatMode,
-    modifier: Modifier = Modifier,
-    onEvent: (MainEvent) -> Unit
-) {
-    val tint = MaterialTheme.colorScheme.onSurface
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(
-            onClick = {
-                onEvent(MainEvent.Repeat)
-            }) {
-            Icon(
-                tint = tint,
-                imageVector = when(repeatMode) {
-                    RepeatMode.OFF -> Icons.Outlined.Repeat
-                    RepeatMode.ONE -> Icons.Outlined.RepeatOneOn
-                    RepeatMode.ALL -> Icons.Outlined.RepeatOn
-                },
-                contentDescription = "Repeat"
-            )
-        }
-
-        IconButton(
-            onClick = {
-                onEvent(MainEvent.Shuffle(!shuffleOn))
-            }) {
-            Icon(
-                tint = tint,
-                imageVector = if(!shuffleOn) Icons.Outlined.Shuffle else Icons.Outlined.ShuffleOn,
-                contentDescription = "Shuffle"
-            )
-        }
     }
 }
 
@@ -195,13 +119,8 @@ fun PlayerTimeSlider(
 @Preview
 fun PreviewSongDetailPlayerBar() {
     SongDetailPlayerBar(
-        isPlaying = true,
-        isPlayLoading = false,
-        isBuffering = false,
         progress = 12f,
         durationStr = "3:40",
-        progressStr = "2:32",
-        repeatMode = RepeatMode.ONE,
-        shuffleOn = true
+        progressStr = "2:32"
     ) {}
 }
