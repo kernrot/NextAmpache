@@ -31,7 +31,7 @@ data class MainState (
     val isLikeLoading: Boolean = false,
     val isFabLoading: Boolean = false,
     val isPlayLoading: Boolean = false,
-    val isDownloading: Boolean = false,
     val isQueueOpen: Boolean = false,
-    val isSongDetailOpen: Boolean = false
+    val isSongDetailOpen: Boolean = false,
+    val isSearchOpen: Boolean = false
 ): Parcelable

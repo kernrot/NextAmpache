@@ -46,10 +46,7 @@ import luci.sixsixsix.powerampache2.domain.usecase.albums.AlbumsUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.artists.ArtistsByGenreUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.artists.ArtistsUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.playlists.PlaylistsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.LocalSettingsFlowUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.IsSongAvailableOfflineUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.songs.GetSongsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.OfflineSongsFlow
 import luci.sixsixsix.powerampache2.domain.usecase.songs.SongsByGenreUseCase
 import luci.sixsixsix.powerampache2.player.MusicPlaylistManager
 import luci.sixsixsix.powerampache2.presentation.models.toSongUI
@@ -60,7 +57,6 @@ private const val MIN_QUERY_SIZE = 3
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
-    private val isSongAvailableOfflineUseCase: IsSongAvailableOfflineUseCase,
     private val genresUseCase: GenresUseCase,
     private val getSongsUseCase: GetSongsUseCase,
     private val songsByGenreUseCase: SongsByGenreUseCase,
@@ -68,8 +64,6 @@ class SearchViewModel @Inject constructor(
     private val artistsUseCase: ArtistsUseCase,
     private val albumsUseCase: AlbumsUseCase,
     private val playlistsUseCase: PlaylistsUseCase,
-    settingsFlow: LocalSettingsFlowUseCase,
-    offlineSongsFlow: OfflineSongsFlow,
     private val playlistManager: MusicPlaylistManager
 ) : ViewModel() {
     var state by mutableStateOf(SearchScreenState())
@@ -80,24 +74,8 @@ class SearchViewModel @Inject constructor(
     private var fetchByGenreJob: Job? = null
     private var fetchGenresJob: Job? = null
 
-    private val offlineModeState = settingsFlow()
-        .map { it.isOfflineModeEnabled }
-        .distinctUntilChanged()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = false
-        )
-
     init {
-        viewModelScope.launch {
-            offlineModeState
-                .filterNotNull() // skips the synthetic null, only passes real booleans
-                .collectLatest { isOffline ->
-                    L("SearchViewModel fetchGenres $isOffline")
-                    fetchGenres()
-                }
-        }
+        fetchGenres()
 
         viewModelScope.launch {
             playlistManager.currentSearchQuery.collect { query ->
@@ -109,31 +87,12 @@ class SearchViewModel @Inject constructor(
                 }
             }
         }
-
-        viewModelScope.launch {
-            offlineSongsFlow()
-                .filter { playlistManager.currentSearchQuery.value.length >= MIN_QUERY_SIZE }
-                .map { offlineSongs ->
-                    val visibleIds = state.songs.map { it.id }.toSet()
-                    offlineSongs.filter { it.id in visibleIds }
-                }
-                .distinctUntilChanged()
-                .filter { it.isNotEmpty() }
-                .collect {
-                    L("SearchViewModel offline song state update, something in this list was updated")
-                    searchSongs(fetchRemote = false)
-                }
-        }
     }
 
     private fun fetchGenres() {
         fetchGenresJob?.cancel()
         fetchGenresJob = viewModelScope.launch {
-            if (!offlineModeState.value) {
-                fetchGenresNetwork()
-            } else {
-                fetchGenresOffline()
-            }
+            fetchGenresNetwork()
         }
     }
 
@@ -144,30 +103,6 @@ class SearchViewModel @Inject constructor(
             }) }
             is Resource.Error -> state = state.copy(isLoading = false)
             is Resource.Loading -> state = state.copy(isLoading = result.isLoading)
-        }
-    }
-
-    private suspend fun fetchGenresOffline() = getSongsUseCase().collect { result ->
-        when (result) {
-            is Resource.Success ->
-                result.data?.toSongUI {
-                    isSongAvailableOfflineUseCase(it)
-                }?.let { songs ->
-                    val genres: List<Genre> = HashSet<Genre>().apply {
-                        songs.map { it.genre }.forEach { attributes ->
-                            addAll(attributes.map { Genre(
-                                id = it.id,
-                                name = it.name,
-                                0, 0, 0, 0)
-                            })
-                        }
-                    }.toList()
-                    state = state.copy(genres = genres)
-                }
-            is Resource.Error ->
-                state = state.copy(isLoading = false)
-            is Resource.Loading ->
-                state = state.copy(isLoading = result.isLoading)
         }
     }
 
@@ -189,9 +124,7 @@ class SearchViewModel @Inject constructor(
         songsByGenreUseCase(genre).collect { result ->
             when (result) {
                 is Resource.Success ->
-                    result.data?.toSongUI {
-                        isSongAvailableOfflineUseCase(it)
-                    }?.let { songs ->
+                    result.data?.toSongUI { false }?.let { songs ->
                         state = state.copy(songs = songs)
                     }
                 is Resource.Error ->
@@ -201,31 +134,9 @@ class SearchViewModel @Inject constructor(
             }
         }
 
-    private suspend fun searchOfflineSongsByGenre(genre: Genre) =
-        getSongsUseCase().collect { result ->
-            when (result) {
-                is Resource.Success ->
-                    result.data?.toSongUI {
-                        isSongAvailableOfflineUseCase(it)
-                    }?.let { songs ->
-                        state = state.copy(songs = songs.filter {
-                            it.genre.joinToString(", ").contains(genre.name)
-                        })
-                    }
-                is Resource.Error ->
-                    state = state.copy(isLoading = false)
-                is Resource.Loading ->
-                    state = state.copy(isLoading = result.isLoading)
-            }
-        }
-
     private suspend fun fetchByGenre(genre: Genre) {
-        if (!offlineModeState.value) {
-            fetchSongsByGenre(genre)
-            fetchArtistsByGenre(genre)
-        } else {
-            searchOfflineSongsByGenre(genre)
-        }
+        fetchSongsByGenre(genre)
+        fetchArtistsByGenre(genre)
     }
 
     private fun cancelJobs() {
@@ -242,14 +153,12 @@ class SearchViewModel @Inject constructor(
         cancelJobs()
 
         searchSongsDeferred = async { searchSongs() }
-        if (!offlineModeState.value) {
-            searchPlaylistsDeferred = async { searchPlaylists() }
-            searchArtistsDeferred = async { searchArtists() }
-            searchAlbumsDeferred = async { searchAlbums() }
-            searchPlaylistsDeferred?.await()
-            searchAlbumsDeferred?.await()
-            searchArtistsDeferred?.await()
-        }
+        searchPlaylistsDeferred = async { searchPlaylists() }
+        searchArtistsDeferred = async { searchArtists() }
+        searchAlbumsDeferred = async { searchAlbums() }
+        searchPlaylistsDeferred?.await()
+        searchAlbumsDeferred?.await()
+        searchArtistsDeferred?.await()
         searchSongsDeferred?.await()
     }
 
@@ -260,9 +169,7 @@ class SearchViewModel @Inject constructor(
                     if (state.searchQuery.isNotBlank()) {
                         // only display the list if there is a search term present.
                         // Avoids race conditions when quickly deleting and re-typing search terms.
-                        result.data?.toSongUI {
-                            isSongAvailableOfflineUseCase(it)
-                        }?.let { songs ->
+                        result.data?.toSongUI { false }?.let { songs ->
                             state = state.copy(songs = songs)
                         }
                     }

@@ -37,17 +37,14 @@ import luci.sixsixsix.powerampache2.data.local.entities.toArtist
 import luci.sixsixsix.powerampache2.data.local.entities.toSong
 import luci.sixsixsix.powerampache2.data.remote.MainNetwork
 import luci.sixsixsix.powerampache2.di.LocalDataSource
-import luci.sixsixsix.powerampache2.di.OfflineModeDataSource
 import luci.sixsixsix.powerampache2.di.PluginDataSource
 import luci.sixsixsix.powerampache2.di.RemoteDataSource
 import luci.sixsixsix.powerampache2.domain.ArtistsRepository
 import luci.sixsixsix.powerampache2.domain.common.Constants
 import luci.sixsixsix.powerampache2.domain.datasource.AlbumsDbDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.ArtistsDbDataSource
-import luci.sixsixsix.powerampache2.domain.datasource.ArtistsOfflineModeDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.ArtistsRemoteDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.SongsDbDataSource
-import luci.sixsixsix.powerampache2.domain.datasource.SongsOfflineDataSource
 import luci.sixsixsix.powerampache2.domain.errors.ErrorHandler
 import luci.sixsixsix.powerampache2.domain.models.Artist
 import luci.sixsixsix.powerampache2.domain.models.Genre
@@ -69,34 +66,19 @@ class ArtistsRepositoryImpl @Inject constructor(
     @LocalDataSource private val artistsDbDataSource: ArtistsDbDataSource,
     @LocalDataSource private val albumsDbDataSource: AlbumsDbDataSource,
     @LocalDataSource private val songsDbDataSource: SongsDbDataSource,
-    @OfflineModeDataSource private val artistsOfflineDataSource: ArtistsOfflineModeDataSource,
-    @OfflineModeDataSource private val songsOfflineDataSource: SongsOfflineDataSource,
     @PluginDataSource private val infoPluginDataSource: InfoPluginDataSource,
     api: MainNetwork,
     db: MusicDatabase,
     private val errorHandler: ErrorHandler
 ): BaseAmpacheRepository(api, db, errorHandler), ArtistsRepository {
 
-    override val recommendedFlow: Flow<List<Artist>> = offlineModeFlow.flatMapLatest { isOffline ->
-            if (isOffline)
-                artistsOfflineDataSource.recommendedFlow
-            else
-                artistsDbDataSource.recommendedFlow
-        }
+    override val recommendedFlow: Flow<List<Artist>> = artistsDbDataSource.recommendedFlow
 
     override suspend fun getArtist(
         artistId: String,
         fetchRemote: Boolean,
     ): Flow<Resource<Artist>> = flow {
         emit(Resource.Loading(true))
-
-        if (isOfflineModeEnabled()) {
-            artistsOfflineDataSource.getArtist(artistId)?.let { data ->
-                emit(Resource.Success(data = data, networkData = data))
-                emit(Resource.Loading(false))
-                return@flow
-            } ?: throw Exception("OFFLINE ARTIST does not exist")
-        }
 
         artistsDbDataSource.getArtist(artistId)?.let { artist ->
             emit(Resource.Success(data = artist))
@@ -121,13 +103,6 @@ class ArtistsRepositoryImpl @Inject constructor(
     ): Flow<Resource<List<Artist>>> = flow {
         emit(Resource.Loading(true))
         val cred = getCurrentCredentials()
-
-        if (isOfflineModeEnabled()) {
-            val generatedArtists = artistsOfflineDataSource.getArtists(cred.username, query)
-            emit(Resource.Success(data = generatedArtists))
-            emit(Resource.Loading(false))
-            return@flow
-        }
 
         if (offset == 0) {
             val localArtists = artistsDbDataSource.getArtists(query)
@@ -169,13 +144,6 @@ class ArtistsRepositoryImpl @Inject constructor(
         offset: Int
     ): Flow<Resource<List<Artist>>> = flow {
         emit(Resource.Loading(true))
-
-        if (isOfflineModeEnabled()) {
-            emit(Resource.Success(
-                data = artistsOfflineDataSource.getRecommendedArtists(baseArtistId)))
-            emit(Resource.Loading(false))
-            return@flow
-        }
 
         if (!fetchRemote) {
             // for this specific call, only emit initial db data if fetchRemote is false
@@ -257,11 +225,8 @@ class ArtistsRepositoryImpl @Inject constructor(
     override suspend fun likeArtist(id: String, like: Boolean): Flow<Resource<Any>> =
         like(id, like, MainNetwork.Type.artist)
 
-    override suspend fun getMostPlayedArtists(): List<Artist> = if (isOfflineModeEnabled()) {
-        generateMostPlayedArtists(artistsOfflineDataSource.getMostPlayedArtists(), songsOfflineDataSource.getRecentSongs())
-    } else {
+    override suspend fun getMostPlayedArtists(): List<Artist> =
         generateMostPlayedArtists(artistsDbDataSource.getMostPlayedArtists(), songsDbDataSource.getRecentSongs())
-    }
 
     private fun generateMostPlayedArtists(
         mostPlayedArtistsDb: List<Artist>,
@@ -283,25 +248,17 @@ class ArtistsRepositoryImpl @Inject constructor(
 
     override suspend fun getSongsFromArtist(artistId: String, fetchRemote: Boolean) = flow {
         emit(Resource.Loading(true))
-        val isOfflineMode = isOfflineModeEnabled()
-        val localSongs = getDbSongsFromArtist(artistId, isOfflineMode)
-        if (!checkEmitCacheData(localSongs, fetchRemote, this) || isOfflineMode) {
+        val localSongs = artistsDbDataSource.getSongsFromArtist(artistId)
+        if (!checkEmitCacheData(localSongs, fetchRemote, this)) {
             emit(Resource.Loading(false))
             return@flow
         }
 
         val songs = artistsRemoteDataSource.getSongsFromArtist(authToken(), artistId = artistId)
         cacheSongs(songs)
-        emit(Resource.Success(data = getDbSongsFromArtist(artistId, isOfflineMode), networkData = songs))
+        emit(Resource.Success(data = artistsDbDataSource.getSongsFromArtist(artistId), networkData = songs))
         emit(Resource.Loading(false))
     }.catch { e -> errorHandler("getSongsFromArtist()", e, this) }
-
-    private suspend fun getDbSongsFromArtist(artistId: String, isOfflineModeEnabled: Boolean ): List<Song> =
-        if (isOfflineModeEnabled) {
-            artistsOfflineDataSource.getSongsFromArtist(artistId)
-        } else {
-            artistsDbDataSource.getSongsFromArtist(artistId)
-        }
 
     private suspend fun saveArtistsToDb(remoteArtists: List<Artist>) {
         val cred = getCurrentCredentials()

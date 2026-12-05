@@ -77,7 +77,6 @@ import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDia
 import luci.sixsixsix.powerampache2.presentation.dialogs.ShareDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.InfoDialogSong
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
-import luci.sixsixsix.powerampache2.presentation.models.isAvailableOffline
 import luci.sixsixsix.powerampache2.presentation.navigation.Ampache2NavGraphs
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainViewModel
@@ -118,8 +117,6 @@ fun SongDetailContent(
             }
         }
     }
-
-    var isOffline by remember { mutableStateOf(false) }
 
     var songToShare: SongUI? by remember { mutableStateOf(null) }
     AnimatedVisibility(songToShare != null) {
@@ -216,13 +213,11 @@ fun SongDetailContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        currentSongState?.let { song ->
-            isOffline = song.isAvailableOffline()
+        currentSongState?.let {
             SongDetailButtonRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = dimensionResource(id = R.dimen.player_screen_padding)),
-                isOffline = isOffline,
                 isFavourite = currentSongState?.flag == 1,
                 isLikeLoading = mainViewModel.state.isLikeLoading,
                 tint = buttonsTint
@@ -230,8 +225,6 @@ fun SongDetailContent(
                 when(event) {
                     SongDetailButtonEvents.FAVOURITE_SONG ->
                         mainViewModel.onEvent(MainEvent.FavouriteSong)
-                    SongDetailButtonEvents.DOWNLOAD_SONG ->
-                        mainViewModel.onEvent(MainEvent.OnDownloadSong(song))
                     SongDetailButtonEvents.GO_TO_ALBUM ->
                         currentSongState?.album?.id?.let { albumId ->
                             Ampache2NavGraphs.navigateToAlbum(albumId = albumId)
@@ -248,11 +241,6 @@ fun SongDetailContent(
                         }
                     SongDetailButtonEvents.SHOW_INFO ->
                         infoDialogOpen = true
-                    SongDetailButtonEvents.DELETE_DOWNLOADED_SONG -> {
-                        mainViewModel.onEvent(MainEvent.OnDownloadedSongDelete(song = song))
-                        // TODO BREAKING_RULE anti-pattern. verify the song is actually deleted
-                        isOffline = false
-                    }
                 }
             }
         }

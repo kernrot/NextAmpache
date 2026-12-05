@@ -136,12 +136,6 @@ private fun onSongItemEvent(
             onSongEvent(MainEvent.OnShareSong(song))
         SongItemEvent.SHOW_SONG_INFO ->
             onShowSongInfoDialog(song)
-        SongItemEvent.DOWNLOAD_SONG ->
-            onSongEvent(MainEvent.OnDownloadSong(song))
-        SongItemEvent.DELETE_DOWNLOADED_SONG ->
-            onShowDeleteFromDownloadsDialog(song)
-        SongItemEvent.EXPORT_DOWNLOADED_SONG ->
-            onSongEvent(MainEvent.OnExportDownloadedSong(song))
         SongItemEvent.GO_TO_ALBUM ->
             onAlbumSelected(song.album.id, null)
         SongItemEvent.GO_TO_ARTIST ->

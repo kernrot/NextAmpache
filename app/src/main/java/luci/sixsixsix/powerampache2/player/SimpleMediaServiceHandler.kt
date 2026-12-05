@@ -48,14 +48,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import luci.sixsixsix.mrlog.L
 import luci.sixsixsix.powerampache2.domain.common.Constants
-import luci.sixsixsix.powerampache2.domain.common.ResumePolicy
 import luci.sixsixsix.powerampache2.domain.errors.AmpPlaybackError
 import luci.sixsixsix.powerampache2.domain.errors.AmpPlaybackException
 import luci.sixsixsix.powerampache2.domain.errors.ErrorHandler
 import luci.sixsixsix.powerampache2.domain.errors.PlaybackError
 import luci.sixsixsix.powerampache2.domain.errors.UserNotEnabledException
 import luci.sixsixsix.powerampache2.domain.models.MediaKey
-import luci.sixsixsix.powerampache2.presentation.models.PodcastEpisodeUI
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
@@ -66,7 +64,6 @@ import kotlin.math.abs
 class SimpleMediaServiceHandler @Inject constructor(
     private val playerManager: PlayerManager,
     private val playlistManager: MusicPlaylistManager,
-    private val episodeResumeTracker: EpisodeResumeTracker,
     private val errorHandler: ErrorHandler,
     @ApplicationContext private val context: Context
 ): Player.Listener {
@@ -217,7 +214,7 @@ class SimpleMediaServiceHandler @Inject constructor(
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         super.onMediaItemTransition(mediaItem, reason)
-        seekToSavedEpisodePosition(mediaItem)
+        // episode resume tracking removed
         // if the media player is handling a playlist, when changing song update UI accordingly
         try {
             playlistManager.currentQueueState.value.firstOrNull { it.key.playerId == mediaItem?.mediaId }?.let { item ->
@@ -281,58 +278,11 @@ class SimpleMediaServiceHandler @Inject constructor(
         _simpleMediaState.value = SimpleMediaState.Loading(isLoading)
     }
 
-    /**
-     * A queue transition (auto, skip, repeat) starts the next item at 0. Episodes resume instead.
-     * ForcePlay already seeks to the saved position, the tolerance avoids a second seek.
-     */
-    private fun seekToSavedEpisodePosition(mediaItem: MediaItem?) {
-        val playerId = mediaItem?.mediaId
-        val generation = episodeResumeTracker.onItemStarted(playerId)
-        if (playerId == null || !episodeResumeTracker.isResumePending(generation)) return
-        applicationPermanentCoroutineScope.launch {
-            val startPositionMs = episodeResumeTracker.startPositionMs(MediaKey.fromPlayerId(playerId).id)
-            withContext(Dispatchers.Main) {
-                // a user seek or a newer item makes this lookup stale
-                if (!episodeResumeTracker.isResumePending(generation) ||
-                    player().currentMediaItem?.mediaId != playerId) return@withContext
-                episodeResumeTracker.onResumeApplied(generation, startPositionMs)
-                if (abs(player().currentPosition - startPositionMs) > ResumePolicy.SEEK_TOLERANCE_MS) {
-                    player().seekTo(startPositionMs)
-                }
-            }
-        }
-    }
-
-    /**
-     * Saves the live position of the item the player leaves, and of seeks inside an episode.
-     * Called before onMediaItemTransition, when the player position already belongs to the new item.
-     */
-    override fun onPositionDiscontinuity(
-        oldPosition: Player.PositionInfo,
-        newPosition: Player.PositionInfo,
-        reason: Int
-    ) {
-        super.onPositionDiscontinuity(oldPosition, newPosition, reason)
-        val oldId = oldPosition.mediaItem?.mediaId
-        val newId = newPosition.mediaItem?.mediaId
-        if (oldId != newId || reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
-            episodeResumeTracker.onItemLeft(oldId, oldPosition.positionMs)
-        } else if (reason == Player.DISCONTINUITY_REASON_SEEK ||
-            reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) {
-            episodeResumeTracker.onSeek(newId, newPosition.positionMs, progressDurationMs())
-        }
-    }
-
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         _simpleMediaState.value = SimpleMediaState.Playing(isPlaying = isPlaying)
         if (isPlaying) {
             startProgressUpdate()
         } else {
-            episodeResumeTracker.onPause(
-                playerId = player().currentMediaItem?.mediaId,
-                positionMs = player().currentPosition,
-                durationMs = progressDurationMs()
-            )
             stopProgressUpdate()
         }
     }
@@ -344,27 +294,10 @@ class SimpleMediaServiceHandler @Inject constructor(
         }).launch{
             while (true) {
                 delay(500)
-                episodeResumeTracker.onProgress(
-                    playerId = player().currentMediaItem?.mediaId,
-                    positionMs = player().currentPosition,
-                    durationMs = progressDurationMs()
-                )
                 _simpleMediaState.value =
                     SimpleMediaState.Progress(player().currentPosition, player().isPlaying)
             }
         }
-    }
-
-    /**
-     * the player duration can be unknown (C.TIME_UNSET) for some streams: for an episode use the
-     * duration from the server, so a finished episode does not resume at its end
-     */
-    private fun progressDurationMs(): Long {
-        val playerDuration = player().duration
-        if (playerDuration > 0) return playerDuration
-        val episode = (playlistManager.currentItemState.value as? PodcastEpisodeUI)
-            ?.takeIf { it.key.playerId == player().currentMediaItem?.mediaId }
-        return if (episode != null && episode.durationSec > 0) episode.durationSec * 1000L else playerDuration
     }
 
     private fun stopProgressUpdate() {

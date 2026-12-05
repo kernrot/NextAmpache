@@ -128,7 +128,7 @@ fun SongDetailTopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             TopBarCircularProgress(
-                isLoading = mainViewModel.isLoading || mainViewModel.state.isDownloading,
+                isLoading = mainViewModel.isLoading,
             )
             currentSongState?.let { song ->
                 StarRatingButton(

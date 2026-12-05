@@ -33,17 +33,13 @@ import luci.sixsixsix.powerampache2.domain.common.processFlag
 import luci.sixsixsix.powerampache2.common.push
 import luci.sixsixsix.powerampache2.data.local.MusicDatabase
 import luci.sixsixsix.powerampache2.data.local.entities.CredentialsEntity
-import luci.sixsixsix.powerampache2.data.local.entities.toDownloadedSongEntity
 import luci.sixsixsix.powerampache2.data.local.entities.toLocalSettings
 import luci.sixsixsix.powerampache2.data.local.entities.toMultiUserEntity
 import luci.sixsixsix.powerampache2.data.local.entities.toSession
 import luci.sixsixsix.powerampache2.data.local.entities.toSongEntity
 import luci.sixsixsix.powerampache2.data.local.entities.toUserEntity
 import luci.sixsixsix.powerampache2.data.local.multiuserDbKey
-import luci.sixsixsix.powerampache2.data.remote.LikeData
 import luci.sixsixsix.powerampache2.data.remote.MainNetwork
-import luci.sixsixsix.powerampache2.data.remote.OfflineData
-import luci.sixsixsix.powerampache2.data.remote.RateData
 import luci.sixsixsix.powerampache2.data.remote.dto.toError
 import luci.sixsixsix.powerampache2.data.remote.dto.toUser
 import luci.sixsixsix.powerampache2.domain.common.Constants
@@ -67,16 +63,6 @@ abstract class BaseAmpacheRepository(
             it?.toLocalSettings()
         }
 
-
-    val offlineModeFlow: Flow<Boolean>
-        get() =  dao.offlineModeEnabledFlow()
-            .distinctUntilChanged()
-            .map { it == true }
-            .distinctUntilChanged()
-
-    suspend fun isOfflineModeEnabled(): Boolean =
-        dao.getSettings()?.toLocalSettings()?.isOfflineModeEnabled == true
-
     protected suspend fun getSession(): Session? =
         dao.getSession()?.toSession()
 
@@ -90,18 +76,15 @@ abstract class BaseAmpacheRepository(
     suspend fun getUsername(): String? =
         dao.getUser()?.username ?:
         getCredentials()?.username ?:
-        if (!isOfflineModeEnabled()) {
-            // if user doesn't exist, retrieve the object from network
-            getUserNetwork()?.username
-        } else null
+        getUserNetwork()?.username
 
     suspend fun getCurrentCredentials() = getCredentials()?.let {
         CurrentCredentialsWrapper(username = it.username.lowercase(), serverUrl = it.serverUrl)
-    } ?: if (!isOfflineModeEnabled()) {
+    } ?: run {
         // if user doesn't exist, retrieve the object from network
         val userNet = getUserNetwork()
         CurrentCredentialsWrapper(username = userNet?.username ?: "", serverUrl = userNet?.serverUrl ?: "")
-    } else CurrentCredentialsWrapper(username = "", serverUrl = "")
+    }
 
     /**
      * updating the user in the database will trigger the user live data.
@@ -139,20 +122,6 @@ abstract class BaseAmpacheRepository(
     protected suspend fun cacheSongs(songs: List<Song>) {
         val credentials = getCurrentCredentials()
         dao.insertSongs(songs.map { it.toSongEntity(username = credentials.username, serverUrl = credentials.serverUrl) })
-        songs.forEach { song ->
-            dao.getDownloadedSong(song.mediaId, song.artist.id, song.album.id)?.let { downloadedSong ->
-                val imageUrl = if (downloadedSong.imageUrl == Constants.DEFAULT_NO_IMAGE)
-                    song.imageUrl else downloadedSong.imageUrl
-                dao.addDownloadedSong(
-                    song.toDownloadedSongEntity(
-                        downloadedSongUri = downloadedSong.songUri,
-                        downloadedImageUri = imageUrl,
-                        owner = downloadedSong.owner.lowercase(),
-                        serverUrl = credentials.serverUrl
-                    )
-                )
-            }
-        }
     }
 
     protected suspend fun like(id: String, like: Boolean, type: MainNetwork.Type): Flow<Resource<Any>> = flow {
@@ -165,10 +134,6 @@ abstract class BaseAmpacheRepository(
                 dao.getSongById(id)?.copy(flag = flag)?.let { dbSong ->
                     dao.insertSongs(listOf(dbSong))
                 }
-                // also update downloaded song
-                dao.getDownloadedSongById(id)?.copy(flag = flag == 1)?.let { dbSong ->
-                    dao.addDownloadedSong(dbSong)
-                }
             }
             MainNetwork.Type.album -> dao.getAlbum(id)?.copy(flag = flag)?.let { dbAlbum ->
                 dao.insertAlbums(listOf(dbAlbum))
@@ -180,32 +145,23 @@ abstract class BaseAmpacheRepository(
                 .firstOrNull { it.id == id}?.copy(flag = flag)?.let { dbPlaylist ->
                     dao.insertPlaylists(listOf(dbPlaylist))
                 }
-            MainNetwork.Type.podcast, MainNetwork.Type.podcast_episode -> {
-                // podcasts are not stored in the local db yet
-            }
         }
-        if (!isOfflineModeEnabled()) {
-            likeApiCall(
-                id = id,
-                like = like,
-                type = type).apply {
-                    error?.let {
-                        throw(MusicException(musicError = it.toError()
-                            .addExtra("type", type.name)
-                            .addExtra("id", id)
-                            .addExtra("like", like.toString())
-                        ))
-                    }
-                if (success != null) {
-                    emit(Resource.Success(data = Any(), networkData = Any()))
-                } else {
-                    throw Exception("error getting a response from FLAG/LIKE call")
+        likeApiCall(
+            id = id,
+            like = like,
+            type = type).apply {
+                error?.let {
+                    throw(MusicException(musicError = it.toError()
+                        .addExtra("type", type.name)
+                        .addExtra("id", id)
+                        .addExtra("like", like.toString())
+                    ))
                 }
+            if (success != null) {
+                emit(Resource.Success(data = Any(), networkData = Any()))
+            } else {
+                throw Exception("error getting a response from FLAG/LIKE call")
             }
-        } else {
-            // add to offline data to send request when back online
-            OfflineData.likedOffline.push(LikeData(id, like, type))
-            emit(Resource.Success(data = Any(), networkData = Any()))
         }
 
         emit(Resource.Loading(false))
@@ -227,10 +183,6 @@ abstract class BaseAmpacheRepository(
                 dao.getSongById(itemId)?.copy(rating = rating.toFloat())?.let { dbSong ->
                     dao.insertSongs(listOf(dbSong))
                 }
-                // also update downloaded song if available
-                dao.getDownloadedSongById(itemId)?.copy(rating = rating.toFloat())?.let { dbSong ->
-                    dao.addDownloadedSong(dbSong)
-                }
             }
             MainNetwork.Type.album -> dao.getAlbum(itemId)?.copy(rating = rating)?.let { dbAlbum ->
                 dao.insertAlbums(listOf(dbAlbum))
@@ -241,28 +193,19 @@ abstract class BaseAmpacheRepository(
                 .firstOrNull { it.id == itemId}?.copy(rating = rating)?.let { dbPlaylist ->
                     dao.insertPlaylists(listOf(dbPlaylist))
                 }
-            MainNetwork.Type.podcast, MainNetwork.Type.podcast_episode -> {
-                // podcasts are not stored in the local db yet
-            }
         }
 
-        if (!isOfflineModeEnabled()) {
-            rateApiCall(
-                itemId = itemId,
-                rating = rating,
-                type = type
-            ).apply {
-                error?.let { throw (MusicException(it.toError())) }
-                if (success != null) {
-                    emit(Resource.Success(data = Any(), networkData = Any()))
-                } else {
-                    throw Exception("error getting a response from FLAG/LIKE call")
-                }
+        rateApiCall(
+            itemId = itemId,
+            rating = rating,
+            type = type
+        ).apply {
+            error?.let { throw (MusicException(it.toError())) }
+            if (success != null) {
+                emit(Resource.Success(data = Any(), networkData = Any()))
+            } else {
+                throw Exception("error getting a response from FLAG/LIKE call")
             }
-        } else {
-            // add to offline data to send request when back online
-            OfflineData.ratedOffline.push(RateData(itemId, rating, type))
-            emit(Resource.Success(data = Any(), networkData = Any()))
         }
         emit(Resource.Loading(false))
     }.catch { e -> errHandler("likeSong()", e, this) }

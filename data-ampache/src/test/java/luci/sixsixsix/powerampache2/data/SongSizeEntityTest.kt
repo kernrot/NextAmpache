@@ -1,6 +1,5 @@
 package luci.sixsixsix.powerampache2.data
 
-import luci.sixsixsix.powerampache2.data.local.entities.toDownloadedSongEntity
 import luci.sixsixsix.powerampache2.data.local.entities.toSong
 import luci.sixsixsix.powerampache2.data.local.entities.toSongEntity
 import luci.sixsixsix.powerampache2.domain.models.MusicAttribute
@@ -24,19 +23,6 @@ class SongSizeEntityTest {
     @Test
     fun songEntityRoundTripPreservesLargeSize() {
         val entity = song.toSongEntity(username = "user", serverUrl = "server")
-
-        assertEquals(largeSize, entity.size)
-        assertEquals(largeSize, entity.toSong().size)
-    }
-
-    @Test
-    fun downloadedSongEntityRoundTripPreservesLargeSize() {
-        val entity = song.toDownloadedSongEntity(
-            downloadedSongUri = "file",
-            downloadedImageUri = "image",
-            owner = "user",
-            serverUrl = "server"
-        )
 
         assertEquals(largeSize, entity.size)
         assertEquals(largeSize, entity.toSong().size)

@@ -55,13 +55,13 @@ android {
     defaultConfig {
         applicationId = "de.kernrot.powerampache.AAOS"
         minSdk = 28
-        targetSdk = 35 // 36 will enforce edge-to-edge
+        targetSdk = 36
         versionCode = 90
         versionName = "1.01-90"
         val versionQuote = "This version is powered by the elliptical galaxy in the Virgo Cluster"
 
         // for the AAOS-Fork
-        versionCode = versionCode!! + 10100
+        versionCode = versionCode!! + 10111
         versionName += "-next"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -243,7 +243,6 @@ android {
 //}
 
 dependencies {
-    implementation(project(":PowerAmpache2Theme"))
     implementation(project(":domain"))
     implementation(project(":MrLog"))
     implementation(project(":data-ampache"))

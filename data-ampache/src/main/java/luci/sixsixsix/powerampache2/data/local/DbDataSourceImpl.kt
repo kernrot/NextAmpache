@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import luci.sixsixsix.mrlog.L
-import luci.sixsixsix.powerampache2.data.local.entities.toDownloadedSongEntity
 import luci.sixsixsix.powerampache2.data.local.entities.toLocalSettings
 import luci.sixsixsix.powerampache2.data.local.entities.toSong
 import luci.sixsixsix.powerampache2.domain.models.settings.LocalSettings
@@ -51,16 +50,4 @@ class DbDataSourceImpl @Inject constructor(val db: MusicDatabase): DbDataSource 
     override suspend fun getUsername() = db.dao.getCredentials()?.username
 
     override suspend fun getServerUrl() = db.dao.getCredentials()?.serverUrl
-
-    @Throws(NullPointerException::class)
-    override suspend fun addDownloadedSong(song: Song, filepath: String, imageFilePath: String) {
-        db.dao.addDownloadedSong(
-            song.toDownloadedSongEntity(
-                downloadedSongUri = filepath,
-                downloadedImageUri = imageFilePath,
-                getUsername() ?: throw NullPointerException("Username is null"),
-                serverUrl = getServerUrl() ?: throw NullPointerException("Server Url is null")
-            )
-        )
-    }
 }

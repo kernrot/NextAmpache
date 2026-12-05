@@ -74,11 +74,9 @@ import luci.sixsixsix.powerampache2.presentation.common.DownloadFullVersionButto
 import luci.sixsixsix.powerampache2.presentation.common.ErrorView
 import luci.sixsixsix.powerampache2.presentation.screens.main.AuthEvent
 import luci.sixsixsix.powerampache2.presentation.screens.main.AuthViewModel
-import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoadingScreenOfflineSwitch
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoginBottomDrawer
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoginButton
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoginDialog
-import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsEvent
 import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsViewModel
 import luci.sixsixsix.powerampache2.ui.theme.onBackgroundDark
 import luci.sixsixsix.powerampache2.ui.theme.surfaceDark
@@ -94,8 +92,6 @@ fun LoginScreen(
     val state = viewModel.state
     val error by viewModel.messagesStateFlow.collectAsState()
     val isAllowAllCerts by viewModel.isAllowAllCerts.collectAsState()
-    val user by viewModel.userStateFlow.collectAsState()
-    val offlineModeState by settingsViewModel.offlineModeStateFlow.collectAsState()
 
     LoginScreenContent(
         username = state.username,
@@ -103,16 +99,11 @@ fun LoginScreen(
         url = state.url,
         authToken = state.authToken,
         error = error,
-        offlineModeSwitchVisible = user != null,
-        offlineModeEnabled = offlineModeState,
         onEvent = {
             viewModel.onEvent(it)
         },
         modifier = modifier,
-        isAllowAllCerts = isAllowAllCerts,
-        onOfflineSwitchToggle = {
-            settingsViewModel.onEvent(SettingsEvent.OnOfflineToggle)
-        }
+        isAllowAllCerts = isAllowAllCerts
     )
 }
 
@@ -125,10 +116,7 @@ fun LoginScreenContent(
     authToken: String,
     error: String,
     isAllowAllCerts: Boolean,
-    offlineModeSwitchVisible: Boolean,
-    offlineModeEnabled: Boolean,
     onEvent: (AuthEvent) -> Unit,
-    onOfflineSwitchToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState()
@@ -184,16 +172,6 @@ fun LoginScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
-            )
-        }
-
-        if (offlineModeSwitchVisible) {
-            LoadingScreenOfflineSwitch(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .wrapContentSize(),
-                offlineModeEnabled = offlineModeEnabled,
-                onSwitchToggle = onOfflineSwitchToggle
             )
         }
 
@@ -392,9 +370,6 @@ fun LoginScreenPreview() {
         //isLoginSheetOpen = true,
         //isSignUpSheetOpen = false,
         modifier = Modifier.fillMaxSize(),
-        isAllowAllCerts = true,
-        offlineModeEnabled = false,
-        onOfflineSwitchToggle = {},
-        offlineModeSwitchVisible = true
+        isAllowAllCerts = true
     )
 }

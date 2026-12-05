@@ -30,8 +30,6 @@ import luci.sixsixsix.powerampache2.domain.plugin.info.PluginSongData
 import luci.sixsixsix.powerampache2.domain.plugin.lyrics.PluginSongLyrics
 
 interface SongsRepository {
-    val offlineSongsFlow: StateFlow<List<Song>>
-
     suspend fun getSongs(fetchRemote: Boolean = true, query: String = "", offset: Int = 0): Flow<Resource<List<Song>>>
     suspend fun getSongFromId(songId: String, forceRemote: Boolean = false): Song?
     suspend fun getSongsFromAlbum(albumId: String, fetchRemote: Boolean = true): Flow<Resource<List<Song>>>
@@ -43,12 +41,6 @@ interface SongsRepository {
     suspend fun getRandomSongs(): Flow<Resource<List<Song>>>
     suspend fun getSongsForQuickPlay(): Flow<Resource<List<Song>>>
     suspend fun getSongUri(song: Song): String
-    suspend fun downloadSong(song: Song): Flow<Resource<Any>>
-    suspend fun downloadSongs(songs: List<Song>)
-    suspend fun getDownloadedSongById(songId: String): Song?
-    suspend fun downloadSongAndAddToDb(songId: String): Song?
-    suspend fun deleteDownloadedSong(song: Song): Flow<Resource<Any>>
-    suspend fun isSongAvailableOffline(song: Song): Boolean
     suspend fun getSongShareLink(song: Song): Flow<Resource<String>>
     suspend fun rateSong(songId: String, rate: Int): Flow<Resource<Any>>
     suspend fun likeSong(id: String, like: Boolean): Flow<Resource<Any>>

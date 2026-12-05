@@ -90,8 +90,6 @@ import luci.sixsixsix.powerampache2.presentation.common.donate_btn.DonateButton
 import luci.sixsixsix.powerampache2.presentation.common.donate_btn.DonateButtonContent
 import luci.sixsixsix.powerampache2.presentation.destinations.AmpacheUserPreferencesScreenDestination
 import luci.sixsixsix.powerampache2.presentation.destinations.DebugLogsScreenDestination
-import luci.sixsixsix.powerampache2.presentation.dialogs.EraseConfirmDialog
-import luci.sixsixsix.powerampache2.presentation.screens.settings.components.ChooseCustomDirDownloads
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.PlayerSettingsView
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.SettingsDropDownMenu
 import luci.sixsixsix.powerampache2.presentation.screens.settings.components.SettingsSlider
@@ -118,7 +116,6 @@ fun SettingsScreen(
     settingsViewModel: SettingsViewModel
 ) {
     val localSettingsState by settingsViewModel.localSettingsStateFlow.collectAsState()
-    val offlineModeState by settingsViewModel.offlineModeStateFlow.collectAsState()
     val user by settingsViewModel.userStateFlow.collectAsState()
     val serverInfo by settingsViewModel.serverInfoStateFlow.collectAsState(ServerInfo())
     val playerSettingsState by settingsViewModel.playerSettingsStateFlow.collectAsState()
@@ -152,16 +149,11 @@ fun SettingsScreen(
             powerAmpTheme = localSettingsState.theme,
             uiScale = localSettingsState.uiScale,
             streamingQuality = localSettingsState.streamingQuality,
-            isDownloadAfterPlayEnabled = localSettingsState.saveSongAfterPlayback,
-            isDownloadFavouriteAfterPlayEnabled = localSettingsState.saveFavouriteSongAfterPlayback,
             remoteLoggingEnabled = localSettingsState.enableRemoteLogging,
             hideDonationButtons = localSettingsState.hideDonationButton,
             isNormalizeVolumeEnabled = localSettingsState.isNormalizeVolumeEnabled,
             isMonoAudioEnabled = localSettingsState.isMonoAudioEnabled,
-            isSmartDownloadsEnabled = localSettingsState.isSmartDownloadsEnabled,
             isAutoCheckUpdatesEnabled = localSettingsState.enableAutoUpdates,
-            isOfflineModeEnabled = offlineModeState,
-            isDownloadSdCard = localSettingsState.isDownloadsSdCard,
             targetBufferBytes = playerSettingsState.targetBufferBytes,
             isPrioritizeTimeOverSizeThresholds = playerSettingsState.prioritizeTimeOverSizeThresholds,
             sleepTimerMins = playerSettingsState.sleepTimerMins,
@@ -194,32 +186,14 @@ fun SettingsScreen(
         onAmpachePreferencesButtonPress = {
             navigator.navigate(AmpacheUserPreferencesScreenDestination())
         },
-        onDeleteDownloadsPress = {
-            settingsViewModel.onEvent(SettingsEvent.DeleteDownloads)
-        },
         onEqualizerPress = {
             // TODO navigate to equalizer screen
-        },
-        onDownloadAfterPlayChange = {
-            settingsViewModel.onEvent(SettingsEvent.OnDownloadAfterPlayChange(it))
-        },
-        onDownloadFavouriteAfterPlayChange = {
-            settingsViewModel.onEvent(SettingsEvent.OnDownloadFavouriteAfterPlayChange(it))
         },
         onMonoValueChange = {
             settingsViewModel.onEvent(SettingsEvent.OnMonoValueChange(it))
         },
         onNormalizeValueChange = {
             settingsViewModel.onEvent(SettingsEvent.OnNormalizeValueChange(it))
-        },
-        onSmartDownloadValueChange = {
-            settingsViewModel.onEvent(SettingsEvent.OnSmartDownloadValueChange(it))
-        },
-        onOfflineModeValueChange = {
-            settingsViewModel.onEvent(SettingsEvent.OnOfflineToggle)
-        },
-        onSdCardDownloadValueChange = {
-            settingsViewModel.onEvent(SettingsEvent.OnDownloadsSdCardValueChange(it))
         },
         onBufferForPlaybackChange = {
             settingsViewModel.onPlayerEvent(PlayerSettingsEvent.OnBufferForPlaybackChange(it))
@@ -260,7 +234,6 @@ fun SettingsScreen(
         bufferForPlaybackAfterRebuffer = playerSettingsState.bufferForPlaybackAfterRebuffer,
         cache = playerSettingsState.cacheSizeMb,
         isUseOkHttpPlayer = playerSettingsState.useOkHttpExoplayer,
-        currentFolderUriStr = playerSettingsState.customDownloadLocation?.toString() ?: "",
         onTargetBufferBytesChange = {
             settingsViewModel.onPlayerEvent(PlayerSettingsEvent.OnTargetBufferBytesChange(it))
         },
@@ -275,12 +248,6 @@ fun SettingsScreen(
         },
         onSleepTimerWaitForSongEndChange = {
             settingsViewModel.onEvent(SettingsEvent.OnSleepTimerWaitForSongEndChange (it))
-        },
-        onChooseCustomDirDownloads = {
-            settingsViewModel.onEvent(SettingsEvent.OnChooseCustomDirDownloads(it))
-        },
-        onClearCustomDirDownloads = {
-            settingsViewModel.onEvent(SettingsEvent.OnClearCustomDirDownloads)
         }
     )
 }
@@ -316,12 +283,7 @@ fun SettingsScreenContent(
     hideDonationButtons: Boolean,
     isNormalizeVolumeEnabled: Boolean,
     isMonoAudioEnabled: Boolean,
-    isSmartDownloadsEnabled: Boolean,
     isAutoCheckUpdatesEnabled: Boolean,
-    isOfflineModeEnabled: Boolean,
-    isDownloadAfterPlayEnabled: Boolean,
-    isDownloadFavouriteAfterPlayEnabled: Boolean,
-    isDownloadSdCard: Boolean,
     powerAmpTheme: PowerAmpTheme,
     uiScale: Int = 100,
     streamingQuality: StreamingQuality,
@@ -337,7 +299,6 @@ fun SettingsScreenContent(
     endTimeStr: String?,
     sleepTimerWaitSongEnd: Boolean,
     isPrioritizeTimeOverSizeThresholds: Boolean,
-    currentFolderUriStr: String?,
     onThemeSelected: (selected: PowerAmpTheme) -> Unit,
     onUiScaleSelected: (selected: Int) -> Unit = {},
     onStreamingQualitySelected: (selected: StreamingQuality) -> Unit,
@@ -345,22 +306,14 @@ fun SettingsScreenContent(
     onHideDonateValueChange: (newValue: Boolean) -> Unit,
     onNormalizeValueChange: (newValue: Boolean) -> Unit,
     onMonoValueChange: (newValue: Boolean) -> Unit,
-    onDownloadAfterPlayChange: (newValue: Boolean) -> Unit,
-    onDownloadFavouriteAfterPlayChange: (newValue: Boolean) -> Unit,
-    onSmartDownloadValueChange: (newValue: Boolean) -> Unit,
     onAutoCheckUpdatesValueChange: (newValue: Boolean) -> Unit,
-    onOfflineModeValueChange: (newValue: Boolean) -> Unit,
-    onSdCardDownloadValueChange: (newValue: Boolean) -> Unit,
     onEqualizerPress: () -> Unit,
     onCheckUpdatesNowPress: () -> Unit,
-    onDeleteDownloadsPress: () -> Unit,
     onDebugLogsButtonPress: () -> Unit,
     onAmpachePreferencesButtonPress: () -> Unit,
     onBackBufferChange: (newValue: Int) -> Unit,
     onMinBufferChange: (newValue: Int) -> Unit,
     onMaxBufferChange: (newValue: Int) -> Unit,
-    onChooseCustomDirDownloads: (newValue: Uri) -> Unit,
-    onClearCustomDirDownloads: () -> Unit,
     onCacheChange: (newValue: Int) -> Unit,
     onBufferForPlaybackChange: (newValue: Int) -> Unit,
     onBufferForPlaybackAfterRebufferChange: (newValue: Int) -> Unit,
@@ -377,21 +330,6 @@ fun SettingsScreenContent(
 ) {
     val paddingHorizontalItem = dimensionResource(id = R.dimen.settings_padding_horizontal_item)
     val paddingVerticalItem = dimensionResource(id = R.dimen.settings_padding_vertical_item)
-
-    var showDeleteDownloadsDialog by remember { mutableStateOf(false) }
-    if (showDeleteDownloadsDialog){
-        EraseConfirmDialog(
-            onDismissRequest = {
-                showDeleteDownloadsDialog = false
-            },
-            onConfirmation = {
-                showDeleteDownloadsDialog = false
-                onDeleteDownloadsPress()
-            },
-            dialogTitle = R.string.settings_deleteDownloads_title,
-            dialogText = R.string.settings_deleteDownloads_subtitle
-        )
-    }
 
     LazyColumn(
         modifier = modifier
@@ -439,60 +377,6 @@ fun SettingsScreenContent(
                     currentlySelected = streamingQuality.toPowerAmpacheDropdownItem(),
                     items = streamQualityDropdownItems,
                     onItemSelected = onStreamingQualitySelected
-                )
-                // OFFLINE MODE SWITCH
-                4 -> PowerAmpSwitch(
-                    enabled = IS_OFFLINE_MODE_SWITCH_ENABLED,
-                    title = R.string.settings_offlineMode_title,
-                    subtitle = R.string.settings_offlineMode_subtitle,
-                    checked = isOfflineModeEnabled,
-                    onCheckedChange = onOfflineModeValueChange,
-                    modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
-                )
-                // DOWNLOADS ON SD CARD VS INTERNAL STORAGE
-                5 -> if (!LocalContext.current.isAutomotive) PowerAmpSwitch(
-                    enabled = Constants.config.isDownloadsSdCardOptionEnabled,
-                    title = R.string.settings_downloadsSdCard_title,
-                    subtitle = R.string.settings_downloadsSdCard_subtitle,
-                    checked = isDownloadSdCard,
-                    onCheckedChange = onSdCardDownloadValueChange,
-                    modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
-                )
-                6 -> if (!LocalContext.current.isAutomotive) PowerAmpSwitch(
-                    enabled = true,
-                    title = R.string.settings_downloadAfterPlay_title,
-                    subtitle = R.string.settings_downloadAfterPlay_subtitle,
-                    checked = isDownloadAfterPlayEnabled,
-                    onCheckedChange = onDownloadAfterPlayChange,
-                    modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
-                )
-                8 -> if (!LocalContext.current.isAutomotive && Constants.config.enableExternalDirDownloads) {
-                    ChooseCustomDirDownloads(
-                        currentFolderUriStr,
-                        onFolderSelected = onChooseCustomDirDownloads,
-                        onClearCustomDirDownloads = onClearCustomDirDownloads
-                    )
-                }
-                7 -> if (!LocalContext.current.isAutomotive) PowerAmpSwitch(
-                    enabled = isDownloadAfterPlayEnabled,
-                    title = R.string.settings_downloadAfterPlay_onlyFavourites_title,
-                    checked = isDownloadFavouriteAfterPlayEnabled,
-                    onCheckedChange = onDownloadFavouriteAfterPlayChange,
-                    modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
-                )
-                // DELETE ALL DOWNLOADS
-                9 -> if (!LocalContext.current.isAutomotive) TextWithSubtitle(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            vertical = paddingVerticalItem * 2,
-                            horizontal = paddingHorizontalItem
-                        ),
-                    title = R.string.settings_deleteDownloads_title,
-                    trailingIcon = Icons.Outlined.DeleteOutline,
-                    onClick = {
-                        showDeleteDownloadsDialog = true
-                    }
                 )
 
                 // PLAYER SETTINGS
@@ -620,15 +504,6 @@ fun SettingsScreenContent(
                     onCheckedChange = onAutoCheckUpdatesValueChange,
                     title = R.string.settings_autoCheckUpdates_title,
                     subtitle = R.string.coming_soon,
-                )
-                // SMART DOWNLOADS SWITCH
-                32 -> PowerAmpSwitch(
-                    enabled = IS_SMART_DOWNLOADS_SWITCH_ENABLED,
-                    title = R.string.settings_smartDownloads_title,
-                    subtitle = R.string.settings_smartDownloads_subtitle,
-                    checked = isSmartDownloadsEnabled,
-                    onCheckedChange = onSmartDownloadValueChange,
-                    modifier = Modifier.padding(vertical = paddingVerticalItem, horizontal = paddingHorizontalItem)
                 )
                 // EQUALIZER BUTTON
                 33 -> TextWithSubtitle(
@@ -759,10 +634,6 @@ fun SettingsThemeSelector(
 ) {
     // all the theme options in the defined order
     val themes = listOf(
-        PowerAmpTheme.MATERIAL_YOU_SYSTEM,
-        PowerAmpTheme.MATERIAL_YOU_DARK,
-        PowerAmpTheme.MATERIAL_YOU_LIGHT,
-        PowerAmpTheme.SYSTEM,
         PowerAmpTheme.DARK,
         PowerAmpTheme.LIGHT
     )
@@ -836,10 +707,7 @@ fun PreviewSettingsScreen() {
         remoteLoggingEnabled = false,
         isNormalizeVolumeEnabled = false,
         isMonoAudioEnabled = false,
-        isSmartDownloadsEnabled = false,
         isAutoCheckUpdatesEnabled = false,
-        isOfflineModeEnabled = true,
-        isDownloadSdCard = true,
         onHideDonateValueChange = { },
         onThemeSelected = { },
         onStreamingQualitySelected = { },
@@ -854,14 +722,10 @@ fun PreviewSettingsScreen() {
         onAutoCheckUpdatesValueChange = { },
         onCheckUpdatesNowPress = { },
         onDebugLogsButtonPress = { },
-        onDeleteDownloadsPress = { },
         onAmpachePreferencesButtonPress = { },
         onEqualizerPress = {},
         onMonoValueChange = {},
         onNormalizeValueChange = {},
-        onSmartDownloadValueChange = {},
-        onOfflineModeValueChange = {},
-        onSdCardDownloadValueChange = {},
         onBufferForPlaybackChange = {},
         onMinBufferChange = {},
         onBackBufferChange = {},
@@ -869,16 +733,12 @@ fun PreviewSettingsScreen() {
         backBuffer = 34,
         minBuffer = 22,
         maxBuffer = 55,
-        isDownloadAfterPlayEnabled = true,
-        onDownloadAfterPlayChange = {},
         bufferForPlayback = 129,
         bufferForPlaybackAfterRebuffer = 400,
         onMaxBufferChange = {},
         onResetValuesClick = {},
         onCacheChange = {},
         cache = 100,
-        isDownloadFavouriteAfterPlayEnabled = true,
-        onDownloadFavouriteAfterPlayChange = {},
         onKillAppClick = {}, isUseOkHttpPlayer = true, onUseOkHttpExoPlayer = {},
         onTargetBufferBytesChange = {},
         onPrioritizeTimeOverSizeThresholdsChange = {},
@@ -889,9 +749,6 @@ fun PreviewSettingsScreen() {
         sleepTimerMins = 11,
         endTimeStr = "",
         onSleepTimerWaitForSongEndChange = {},
-        sleepTimerWaitSongEnd = true,
-        currentFolderUriStr = "",
-        onChooseCustomDirDownloads = {},
-        onClearCustomDirDownloads = {}
+        sleepTimerWaitSongEnd = true
     )
 }

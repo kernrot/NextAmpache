@@ -21,14 +21,13 @@
  */
 package luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel
 
+import android.os.Bundle
 import luci.sixsixsix.powerampache2.presentation.models.PlayableUI
-import luci.sixsixsix.powerampache2.presentation.models.PodcastEpisodeUI
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 
 sealed class MainEvent {
     data class OnSearchQueryChange(val query: String): MainEvent()
     data object OnDismissUserMessage: MainEvent()
-    data object OnEnableOfflineMode: MainEvent()
     data object OnLogout: MainEvent() // TODO move this to AuthViewModel
     data class AddSongsToQueueAndPlay(val song: PlayableUI, val songList: List<PlayableUI>): MainEvent()
     data class AddSongsToQueueAndPlayShuffled(val songList: List<PlayableUI>): MainEvent()
@@ -48,21 +47,16 @@ sealed class MainEvent {
     data class OnAddSongToQueue(val song: PlayableUI): MainEvent()
     data class OnAddSongToPlaylist(val song: SongUI): MainEvent()
     data class OnAddSongToQueueNext(val song: PlayableUI): MainEvent()
-    data class OnDownloadEpisode(val episode: PodcastEpisodeUI): MainEvent()
-    data class OnDeleteDownloadedEpisode(val episode: PodcastEpisodeUI): MainEvent()
     data class OnShareSong(val song: SongUI): MainEvent()
     data class OnShareSongWebUrl(val song: SongUI): MainEvent()
     data class OnRateSong(val song: SongUI, val rate: Int): MainEvent()
-    data class OnDownloadSong(val song: SongUI): MainEvent()
-    data class OnDownloadSongs(val songs: List<SongUI>): MainEvent()
-    data object OnStopDownloadSongs: MainEvent()
-    data class OnDownloadedSongDelete(val song: SongUI): MainEvent()
-    data class OnDownloadedSongListDelete(val songs: List<SongUI>): MainEvent()
-    data class OnExportDownloadedSong(val song: SongUI): MainEvent()
     data object OnFabPress: MainEvent()
     data object OnCastPress: MainEvent()
     data object OpenQueue: MainEvent()
     data object OpenSongDetail: MainEvent()
+    data object ToggleSearch: MainEvent()
     data class SetQueueOpen(val isOpen: Boolean): MainEvent()
     data class SetSongDetailOpen(val isOpen: Boolean): MainEvent()
+    data class SetSearchOpen(val isOpen: Boolean): MainEvent()
+    data class PlayFromVoiceSearch(val query: String?, val extras: Bundle?): MainEvent()
 }

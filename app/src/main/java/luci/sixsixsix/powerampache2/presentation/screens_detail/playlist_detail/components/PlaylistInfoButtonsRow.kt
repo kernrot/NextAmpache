@@ -35,7 +35,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.tooling.preview.Preview
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.domain.models.Playlist
-import luci.sixsixsix.powerampache2.presentation.common.ButtonDownload
 import luci.sixsixsix.powerampache2.presentation.common.ButtonWithLoadingIndicator
 import luci.sixsixsix.powerampache2.presentation.common.LikeButton
 import luci.sixsixsix.powerampache2.presentation.common.PlayButton
@@ -50,7 +49,6 @@ fun PlaylistInfoButtonsRow(
     isPlayLoading: Boolean,
     isBuffering: Boolean,
     enabled: Boolean,
-    isDownloading: Boolean,
     isPlaylistEditLoading: Boolean,
     isGlobalShuffleOn: Boolean,
     isLikeAvailable: Boolean,
@@ -75,15 +73,6 @@ fun PlaylistInfoButtonsRow(
         ) {
             eventListener(PlaylistInfoViewEvents.ADD_PLAYLIST_TO_PLAYLIST)
         }
-
-        val alphaDownload = if (isLoading) 0.3f else 1.0f
-        ButtonDownload(
-            modifier = Modifier.alpha(alphaDownload),
-            isDownloading = isDownloading,
-            iconTint = iconTint,
-            onStartDownloadClick = { eventListener(PlaylistInfoViewEvents.DOWNLOAD_PLAYLIST) },
-            onStopDownloadClick = { eventListener(PlaylistInfoViewEvents.STOP_DOWNLOAD_PLAYLIST) }
-        )
 
         PlayButton(
             isPlayLoading = isPlayLoading,
@@ -115,7 +104,6 @@ fun PlaylistInfoButtonsRowPreview() {
         Modifier,
         Playlist.mock(),
         isPlayingPlaylist = true,
-        isDownloading = false,
         isGlobalShuffleOn = true,
         isPlaylistEditLoading = true,
         isLiked = true,

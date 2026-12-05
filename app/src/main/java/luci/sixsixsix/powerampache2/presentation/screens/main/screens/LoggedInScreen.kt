@@ -67,7 +67,6 @@ import luci.sixsixsix.powerampache2.presentation.NavGraphs
 import luci.sixsixsix.powerampache2.presentation.dialogs.IntroDialog
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.screens.main.AuthViewModel
-import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.CheckCustomStoragePermissionDialog
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.SheetDragHandle
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainViewModel
@@ -84,32 +83,21 @@ fun LoggedInScreen(
     settingsViewModel: SettingsViewModel
 ) {
     val state = mainViewModel.state
-    val offlineModeState by settingsViewModel.offlineModeStateFlow.collectAsState()
-
     val songState by mainViewModel.currentSongStateFlow().collectAsState()
     val scaffoldState = rememberBottomSheetScaffoldState()
-    val errorMessageOffline = stringResource(id = R.string.error_offline)
 
-    // if offline show fixed snackbar to allow user time to tap on the button
-    val showSnackBarShowDuration = if (offlineModeState) {
-        SnackbarDuration.Indefinite
-    } else SnackbarDuration.Long
-
-    // disable snackbar errors in offline mode
     if (state.errorMessage != "") {
-        val offlineModeStr = stringResource(R.string.offlineMode).uppercase()
         LaunchedEffect(scaffoldState.snackbarHostState, state.errorMessage) {
             scaffoldState.snackbarHostState.showSnackbar(
                 message = state.errorMessage,
-                actionLabel = if (state.errorMessage == errorMessageOffline) offlineModeStr else null,
                 withDismissAction = true,
-                duration = showSnackBarShowDuration
+                duration = SnackbarDuration.Long
             ).apply {
                 when (this) {
                     SnackbarResult.Dismissed ->
                         mainViewModel.onEvent(MainEvent.OnDismissUserMessage)
                     SnackbarResult.ActionPerformed ->
-                        mainViewModel.onEvent(MainEvent.OnEnableOfflineMode)
+                        mainViewModel.onEvent(MainEvent.OnDismissUserMessage)
                 }
             }
         }
@@ -133,9 +121,6 @@ fun LoggedInScreen(
             settingsViewModel.onDismissIntroDialog()
         }
     }
-
-    // Check custom storage permission presence at every resume
-    CheckCustomStoragePermissionDialog(settingsViewModel)
 
     Column(modifier = Modifier.fillMaxSize()) {
         Box(

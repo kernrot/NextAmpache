@@ -27,6 +27,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,12 +44,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -62,11 +64,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -74,7 +74,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
-import coil.compose.AsyncImage
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.isAutomotive
 import luci.sixsixsix.powerampache2.domain.common.WeakContext
@@ -95,7 +94,9 @@ fun MiniPlayer(
     mainViewModel: MainViewModel,
     isQueueOpen: Boolean = mainViewModel.state.isQueueOpen,
     isSongDetailOpen: Boolean = mainViewModel.state.isSongDetailOpen,
-    onQueueToggleClick: () -> Unit = { mainViewModel.onEvent(MainEvent.OpenQueue) }
+    isSearchOpen: Boolean = mainViewModel.state.isSearchOpen,
+    onQueueToggleClick: () -> Unit = { mainViewModel.onEvent(MainEvent.OpenQueue) },
+    onSearchToggleClick: () -> Unit = { mainViewModel.onEvent(MainEvent.ToggleSearch) }
 ) {
     val currentSongState by mainViewModel.currentSongStateFlow().collectAsState()
     val serverInfo by mainViewModel.serverInfoStateFlow.collectAsState(ServerInfo())
@@ -111,7 +112,9 @@ fun MiniPlayer(
         isPlayLoading = mainViewModel.isPlayLoading(),
         isQueueOpen = isQueueOpen,
         isSongDetailOpen = isSongDetailOpen,
-        onQueueToggleClick = onQueueToggleClick
+        isSearchOpen = isSearchOpen,
+        onQueueToggleClick = onQueueToggleClick,
+        onSearchToggleClick = onSearchToggleClick
     ) { event ->
         mainViewModel.onEvent(event)
     }
@@ -132,7 +135,9 @@ fun MiniPlayerContent(
     modifier: Modifier = Modifier,
     isQueueOpen: Boolean = false,
     isSongDetailOpen: Boolean = false,
+    isSearchOpen: Boolean = false,
     onQueueToggleClick: () -> Unit = {},
+    onSearchToggleClick: () -> Unit = {},
     onEvent: (MainEvent) -> Unit
 ) {
     val weakContext = WeakContext(LocalContext.current.applicationContext)
@@ -142,13 +147,16 @@ fun MiniPlayerContent(
 
     val titleFontSize = if (isLargeDisplay) 20.sp else 16.sp
     val artistFontSize = if (isLargeDisplay) 16.sp else 14.sp
-    val iconMinSize = if (isLargeDisplay) 32.dp else 20.dp
-    val iconMaxSize = if (isLargeDisplay) 52.dp else 40.dp
-    val playMinSize = if (isLargeDisplay) 70.dp else 60.dp
-    val playMaxSize = if (isLargeDisplay) 120.dp else 100.dp
+    val iconMinSize = if (isLargeDisplay) 52.dp else 36.dp
+    val iconMaxSize = if (isLargeDisplay) 68.dp else 48.dp
+    val controlIconSize = if (isLargeDisplay) 44.dp else 30.dp
+    val playButtonSize = if (isLargeDisplay) 68.dp else 56.dp
+    val nextIconSize = if (isLargeDisplay) 42.dp else 32.dp
+    val controlSpacing = if (isLargeDisplay) 12.dp else 6.dp
+    val dividerSpacing = if (isLargeDisplay) 12.dp else 8.dp
+    val controlRingColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
 
-    val defaultQuickPlayText = stringResource(id = R.string.quick_play_title)
-    val displayTitle = song?.title?.ifBlank { defaultQuickPlayText } ?: defaultQuickPlayText
+    val displayTitle = song?.title?.ifBlank { "-" } ?: "-"
 
     val subtitleText = remember(song?.artist?.name, song?.album?.name, song?.year) {
         if (song != null) {
@@ -166,10 +174,10 @@ fun MiniPlayerContent(
             } else if (artist.isNotBlank()) {
                 artist
             } else {
-                yearAlbum
+                yearAlbum.ifBlank { "-" }
             }
         } else {
-            defaultQuickPlayText
+            "-"
         }
     }
 
@@ -190,32 +198,26 @@ fun MiniPlayerContent(
         Row(
             modifier = modifier
                 .fillMaxSize()
-                .padding(vertical = if (isLargeDisplay) 6.dp else 5.dp, horizontal = if (isLargeDisplay) 8.dp else 5.dp),
+                .padding(
+                    start = if (isLargeDisplay) 18.dp else 10.dp,
+                    end = if (isLargeDisplay) 18.dp else 10.dp,
+                    top = if (isLargeDisplay) 6.dp else 5.dp,
+                    bottom = if (isLargeDisplay) 6.dp else 5.dp
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // LEFT: Controls
             Row(
                 modifier = Modifier.fillMaxHeight(),
-                horizontalArrangement = Arrangement.Start,
+                horizontalArrangement = Arrangement.spacedBy(controlSpacing),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(modifier = Modifier.widthIn(min = iconMinSize, max = iconMaxSize),
-                    onClick = {
-                        if (song != null) onEvent(MainEvent.SkipPrevious)
-                    }) {
-                    Icon(
-                        imageVector = Icons.Outlined.SkipPrevious,
-                        contentDescription = "SkipPrevious",
-                        modifier = Modifier.size(if (isLargeDisplay) 32.dp else 24.dp)
-                    )
-                }
-
-                Box(modifier = Modifier
-                    .aspectRatio(1f / 1f)
-                    .widthIn(min = playMinSize, max = playMaxSize)
-                    .padding(3.dp)
+                Box(
+                    modifier = Modifier.size(playButtonSize),
+                    contentAlignment = Alignment.Center
                 ) {
                     PlayButton(
+                        modifier = Modifier.fillMaxSize(),
                         isPlayLoading = isPlayLoading,
                         isPlaying = isPlaying,
                         isBuffering = isBuffering
@@ -228,27 +230,31 @@ fun MiniPlayerContent(
                     }
                 }
 
-                IconButton(modifier = Modifier.widthIn(min = iconMinSize, max = iconMaxSize),
+                IconButton(
+                    modifier = Modifier
+                        .size(playButtonSize)
+                        .border(width = 2.dp, color = controlRingColor, shape = CircleShape),
                     onClick = {
                         if (song != null) onEvent(MainEvent.SkipNext)
-                    }) {
+                    }
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.SkipNext,
                         contentDescription = "SkipNext",
-                        modifier = Modifier.size(if (isLargeDisplay) 32.dp else 24.dp)
+                        modifier = Modifier.size(nextIconSize)
                     )
                 }
             }
 
             // Divider 1: between play controls and queue button
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(dividerSpacing))
             Box(
                 modifier = Modifier
                     .fillMaxHeight(0.55f)
                     .width(1.dp)
                     .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(dividerSpacing))
 
             // Queue Button between controls and title
             IconButton(
@@ -263,20 +269,20 @@ fun MiniPlayerContent(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.QueueMusic,
                     contentDescription = stringResource(id = R.string.queue),
-                    modifier = Modifier.size(if (isLargeDisplay) 32.dp else 24.dp),
+                    modifier = Modifier.size(controlIconSize),
                     tint = if (isQueueOpen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                 )
             }
 
             // Divider 2: between queue button and song info
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(dividerSpacing))
             Box(
                 modifier = Modifier
                     .fillMaxHeight(0.55f)
                     .width(1.dp)
                     .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(dividerSpacing))
 
             // MIDDLE: Title / Artist Jahr-Album
             Column(
@@ -315,36 +321,31 @@ fun MiniPlayerContent(
                 )
             }
 
-            Spacer(
+            // Divider 3: between song info and search button
+            Spacer(modifier = Modifier.width(dividerSpacing))
+            Box(
                 modifier = Modifier
-                    .width(dimensionResource(R.dimen.songItem_infoTextSection_spacer))
+                    .fillMaxHeight(0.55f)
+                    .width(1.dp)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             )
+            Spacer(modifier = Modifier.width(dividerSpacing))
 
-            // RIGHT: Artwork
-            Card(
-                border = BorderStroke(
-                    width = dimensionResource(id = R.dimen.songItem_card_borderStroke),
-                    color = if (isSongDetailOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                ),
+            // RIGHT: Search button
+            IconButton(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(1f)
-                    .background(Color.Transparent)
-                    .clickable {
-                        onEvent(MainEvent.OpenSongDetail)
-                    },
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.Transparent
-                ),
-                elevation = CardDefaults.cardElevation(1.dp),
-                shape = RoundedCornerShape(dimensionResource(id = R.dimen.songItem_card_cornerRadius))
+                    .widthIn(min = iconMinSize, max = iconMaxSize)
+                    .background(
+                        color = if (isSearchOpen) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp)
+                    ),
+                onClick = onSearchToggleClick
             ) {
-                AsyncImage(
-                    model = song?.imageUrl,
-                    contentScale = ContentScale.Crop,
-                    placeholder = painterResource(id = R.drawable.ic_tune_spinner),
-                    error = painterResource(id = R.drawable.placeholder_album),
-                    contentDescription = displayTitle,
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Search",
+                    modifier = Modifier.size(controlIconSize),
+                    tint = if (isSearchOpen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                 )
             }
         }

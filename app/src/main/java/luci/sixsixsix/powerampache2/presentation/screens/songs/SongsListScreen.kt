@@ -100,7 +100,6 @@ fun SongsListScreen(
             },
             onConfirmation = {
                 showDeleteFromDownloadsDialog = null
-                mainViewModel.onEvent(MainEvent.OnDownloadedSongDelete(songToRemove))
             },
             dialogTitle = stringResource(id = R.string.warning_song_delete_downloaded_title),
             dialogText = "Delete ${songToRemove.name} from downloads?"
@@ -161,12 +160,6 @@ fun SongsListScreen(
                                     SongItemEvent.SHOW_SONG_INFO ->
                                         showSongInfoDialog = ShowSongInfoDialogOpen(
                                             isOpen = true, song = song)
-                                    SongItemEvent.DOWNLOAD_SONG ->
-                                        mainViewModel.onEvent(MainEvent.OnDownloadSong(song))
-                                    SongItemEvent.DELETE_DOWNLOADED_SONG ->
-                                        showDeleteFromDownloadsDialog = song
-                                    SongItemEvent.EXPORT_DOWNLOADED_SONG ->
-                                        mainViewModel.onEvent(MainEvent.OnExportDownloadedSong(song))
                                     SongItemEvent.GO_TO_ALBUM -> navigator.navigate(
                                         AlbumDetailScreenDestination(albumId = song.album.id, album = null))
                                     SongItemEvent.GO_TO_ARTIST ->

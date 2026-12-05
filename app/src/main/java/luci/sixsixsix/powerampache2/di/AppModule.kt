@@ -43,7 +43,6 @@ import luci.sixsixsix.powerampache2.common.DataStringsProviderImpl
 import luci.sixsixsix.powerampache2.domain.utils.ConfigProvider
 import luci.sixsixsix.powerampache2.domain.utils.DataStringsProvider
 import luci.sixsixsix.powerampache2.domain.utils.SharedPreferencesManager
-import luci.sixsixsix.powerampache2.worker.SongDownloadWorkerFactory
 import java.io.File
 import javax.inject.Singleton
 
@@ -88,9 +87,8 @@ object AppModule {
         DataStringsProviderImpl(context)
 
     @Provides
-    fun provideWorkManagerConfiguration(workerFactory: SongDownloadWorkerFactory) = Configuration.Builder()
+    fun provideWorkManagerConfiguration() = Configuration.Builder()
         .setMinimumLoggingLevel(Log.INFO)
-        .setWorkerFactory(workerFactory)
         .build()
 
     @Provides

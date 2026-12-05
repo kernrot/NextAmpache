@@ -36,7 +36,6 @@ import luci.sixsixsix.powerampache2.data.local.entities.AlbumEntity
 import luci.sixsixsix.powerampache2.data.local.entities.ArtistEntity
 import luci.sixsixsix.powerampache2.data.local.entities.CREDENTIALS_PRIMARY_KEY
 import luci.sixsixsix.powerampache2.data.local.entities.CredentialsEntity
-import luci.sixsixsix.powerampache2.data.local.entities.DownloadedSongEntity
 import luci.sixsixsix.powerampache2.data.local.entities.GenreEntity
 import luci.sixsixsix.powerampache2.data.local.entities.HistoryEntity
 import luci.sixsixsix.powerampache2.data.local.entities.LocalSettingsEntity
@@ -176,14 +175,6 @@ interface MusicDao {
         GROUP BY s.albumId ORDER BY acount DESC LIMIT 122""")
     fun getMostPlayedAlbumsFlow(hideAlbumsRatedBelow: Float = Constants.config.hideAlbumsRatedBelow): Flow<List<AlbumEntity>>
 
-
-    @Query("""SELECT SUM(history.playCount) AS acount, album.*, history.*, song.* FROM historyentity as history, downloadedsongentity as song , albumentity AS album
-            WHERE history.mediaId == song.mediaId
-			AND album.id == song.albumId
-			AND LOWER(album.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == 'power-ampache-2-credentials')) 
-            GROUP BY album.id
-            ORDER BY history.playCount DESC LIMIT 666""")
-    fun getMostPlayedOfflineAlbumsFlow(): Flow<List<AlbumEntity>>
 
 
 // --- SONGS ---
@@ -370,37 +361,6 @@ interface MusicDao {
         ORDER BY flag DESC, rating DESC, (LOWER(owner) == LOWER( (SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) ) DESC, name""")
     suspend fun searchPlaylists(query: String): List<PlaylistEntity>
 
-    @Query("""
-        SELECT * FROM playlistentity WHERE (LOWER(name) LIKE '%' || LOWER(:query) || '%' OR LOWER(:query) == name)
-        AND $multiUserCondition
-        AND EXISTS (
-            SELECT 1 FROM playlistsongentity ps
-            INNER JOIN downloadedsongentity ds ON ds.mediaid = ps.songId
-            WHERE ps.playlistId = playlistentity.id
-        )
-    GROUP BY id
-    ORDER BY 
-        flag DESC, rating DESC,
-        (LOWER(owner) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'))) DESC,
-        name
-    """)
-    suspend fun searchOfflinePlaylists(query: String): List<PlaylistEntity>
-
-    @Query("""
-        SELECT * FROM playlistentity WHERE $multiUserCondition
-        AND EXISTS (
-            SELECT 1 FROM playlistsongentity ps
-            INNER JOIN downloadedsongentity ds ON ds.mediaid = ps.songId
-            WHERE ps.playlistId = playlistentity.id
-        )
-    GROUP BY id
-    ORDER BY 
-        flag DESC, rating DESC,
-        (LOWER(owner) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'))) DESC,
-        name
-    """)
-    fun playlistsOfflineFlow(): Flow<List<PlaylistEntity>>
-
 
     @Query("""SELECT * FROM playlistentity WHERE $multiUserCondition order by flag DESC, rating DESC, (LOWER(owner) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) ) DESC, name""")
     fun playlistsFlow(): Flow<List<PlaylistEntity>>
@@ -418,181 +378,6 @@ interface MusicDao {
     @Query("""SELECT * FROM playlistentity WHERE LOWER(owner) = LOWER('admin') order by rating DESC, name""")
     suspend fun getAdminPlaylists(): List<PlaylistEntity>
 
-// --- OFFLINE SONGS ---
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun addDownloadedSong(downloadedSongEntity: DownloadedSongEntity)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun addDownloadedSongs(downloadedSongEntities: List<DownloadedSongEntity>)
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun addDownloadedSongsIgnoreOnConflict(downloadedSongEntities: List<DownloadedSongEntity>)
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE LOWER(mediaId) == LOWER(:songId) AND LOWER(artistId) == LOWER(:artistId) AND LOWER(albumId) == LOWER(:albumId) AND $multiUserCondition""")
-    suspend fun getDownloadedSong(songId: String, artistId: String, albumId: String): DownloadedSongEntity?
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE LOWER(mediaId) == LOWER(:songId) AND $multiUserCondition""")
-    suspend fun getDownloadedSongById(songId: String): DownloadedSongEntity?
-
-    @Deprecated("USE downloadedSongsFlow()")
-    @Query("""SELECT * FROM downloadedsongentity WHERE $multiUserCondition""")
-    fun downloadedSongsFlowOld(): Flow<List<DownloadedSongEntity>>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE multiUserId == :multiUserId""")
-    fun downloadedSongsFromIdFlow(multiUserId: String): Flow<List<DownloadedSongEntity>>
-
-    @Transaction
-    @Query("""SELECT d.* FROM downloadedsongentity d
-        JOIN credentialsentity c ON d.multiUserId = c.multiUserId COLLATE NOCASE
-        WHERE c.primaryKey = '$CREDENTIALS_PRIMARY_KEY'""")
-    fun downloadedSongsFlow(): Flow<List<DownloadedSongEntity>>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE $multiUserCondition""")
-    suspend fun getOfflineSongs(): List<DownloadedSongEntity>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE :albumId == albumId AND $multiUserCondition ORDER BY disk, trackNumber""")
-    suspend fun getOfflineSongsFromAlbum(albumId: String): List<DownloadedSongEntity>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE LOWER(:artistId) == LOWER(artistId) AND $multiUserCondition""")
-    suspend fun getOfflineSongsFromArtist(artistId: String): List<DownloadedSongEntity>
-
-
-
-
-
-
-
-
-
-
-
-    @Query("""SELECT song.*, ps.position FROM downloadedsongentity AS song
-    INNER JOIN playlistsongentity AS ps ON song.mediaId = ps.songId
-    WHERE ps.playlistId = :playlistId
-    ORDER BY ps.position""")
-    suspend fun getOfflineSongsFromPlaylist(playlistId: String): List<DownloadedSongEntity>
-
-
-
-    // ----
-    @Query("""SELECT  song.*, songIds.position FROM downloadedsongentity as song, (SELECT * FROM playlistsongentity WHERE :playlistId == playlistId) as songIds WHERE song.mediaId == songIds.songId""")
-    suspend fun getOfflineSongsFromPlaylist2(playlistId: String): List<DownloadedSongEntity>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE (
-             LOWER(:query) == LOWER(searchTitle) OR 
-             LOWER(searchTitle) LIKE '%' || LOWER(:query) || '%' OR
-             LOWER(title) LIKE '%' || LOWER(:query) || '%' OR 
-             LOWER(:query) == LOWER(title) OR
-             LOWER(searchArtist) LIKE '%' || LOWER(:query) || '%' OR 
-             LOWER(artistName) LIKE '%' || LOWER(:query) || '%' OR 
-             LOWER(:query) == LOWER(searchArtist) OR 
-             LOWER(albumName) LIKE '%' || LOWER(:query) || '%' OR 
-             LOWER(searchAlbum) LIKE '%' || LOWER(:query) || '%' OR 
-             LOWER(:query) == LOWER(searchAlbum)
-        ) AND $multiUserCondition LIMIT 666""")
-    suspend fun searchOfflineSongs(query: String): List<DownloadedSongEntity>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE year > 1000 AND $multiUserCondition order by year DESC LIMIT 444""")
-    suspend fun getRecentlyReleasedOfflineSongs(): List<DownloadedSongEntity>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE flag == 1 AND $multiUserCondition LIMIT 444""")
-    suspend fun getLikedOfflineSongs(): List<DownloadedSongEntity>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE rating > 0 AND $multiUserCondition order by rating DESC""")
-    suspend fun getHighestRatedOfflineSongs(): List<DownloadedSongEntity>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE $multiUserCondition ORDER BY RANDOM() LIMIT 222""")
-    suspend fun getRandomOfflineSongs(): List<DownloadedSongEntity>
-
-    @Query("""SELECT history.*, song.* FROM historyentity as history, DownloadedSongEntity as song 
-            WHERE LOWER(history.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
-            AND song.mediaId == history.mediaId
-            GROUP BY song.mediaId
-            ORDER BY history.playCount DESC LIMIT 666""")
-    suspend fun getMostPlayedOfflineSongs(): List<DownloadedSongEntity>
-
-    @Query("""SELECT album.* FROM DownloadedSongEntity as song, (SELECT * FROM AlbumEntity) as album WHERE song.albumId == album.id GROUP BY album.id ORDER BY album.name""")
-    suspend fun getOfflineAlbums(): List<AlbumEntity>
-
-    @Query("""SELECT  artist.* FROM DownloadedSongEntity as song, (SELECT * FROM ArtistEntity ) as artist WHERE song.artistId == artist.id GROUP BY artist.id ORDER BY artist.name""")
-    suspend fun getOfflineArtists(): List<ArtistEntity>
-
-    /**
-     * generates artist entities using only the info available in DownloadedSongEntity
-     */
-    @Query("""SELECT count(artistId) as songCount, artistId as id, artistName as name, genre, imageUrl as artUrl, searchArtist as searchName, -1 as 'time', 0 as flag, -1 as albumCount, -1 as yearFormed, multiUserId 
-            FROM DownloadedSongEntity as song 
-            WHERE LOWER(owner) == LOWER(:owner)
-            AND (LOWER(:query) LIKE '%' || LOWER(searchArtist) || '%'
-                OR LOWER(searchArtist) LIKE '%' || LOWER(:query) || '%'
-                )
-            GROUP BY artistId ORDER BY artistName""")
-    suspend fun generateOfflineArtists(owner: String, query: String): List<ArtistEntity>
-
-    /**
-     * generates album entities using only the info available in DownloadedSongEntity
-     */
-    @Query("""SELECT count(albumId) as songCount, albumId as id, multiUserId, albumName as name, albumName as basename, artistId, '{"attr":[' || albumArtist ||']}' as artists, artistName, genre, imageUrl as artUrl, -1 as 'time', searchAlbum as searchName, 0 as flag, -1 as albumCount, -1 as year, -1 as diskCount, 0 as rating, 0 as averageRating 
-                FROM DownloadedSongEntity as song 
-                WHERE LOWER(owner) == LOWER(:owner) 
-                GROUP BY albumId ORDER BY albumName""")
-    suspend fun generateOfflineAlbums(owner: String): List<AlbumEntity>
-
-    @Query("""SELECT count(albumId) as songCount, albumId as id, albumName as name, multiUserId, albumName as basename, artistId, '{"attr":[' || albumArtist ||']}' as artists, artistName, searchAlbum as searchName, genre, imageUrl as artUrl, -1 as 'time', 0 as flag, -1 as albumCount, -1 as year, -1 as diskCount, 0 as rating, 0 as averageRating FROM DownloadedSongEntity as song WHERE artistId = LOWER(:artistId) GROUP BY albumId ORDER BY albumName""")
-    suspend fun getOfflineAlbumsByArtist(artistId: String): List<AlbumEntity>
-
-    @Query("""SELECT count(albumId) as songCount, albumId as id, albumName as name, multiUserId, albumName as basename, artistId, artistName, '{"attr":[' || albumArtist ||']}' as artists, genre, imageUrl as artUrl, -1 as 'time', 0 as flag, -1 as albumCount, searchAlbum as searchName, -1 as year, -1 as diskCount, 0 as rating, 0 as averageRating FROM DownloadedSongEntity as song WHERE :albumId == id GROUP BY albumId""")
-    suspend fun generateOfflineAlbum(albumId: String): AlbumEntity?
-
-    @Query("""SELECT count(albumId) as songCount, albumId as id, albumName as name, searchAlbum as searchName, multiUserId, albumName as basename, artistId, artistName, '{"attr":[' || albumArtist ||']}' as artists, genre, imageUrl as artUrl, -1 as 'time', 0 as flag, -1 as albumCount, -1 as year, -1 as diskCount, 0 as rating, 0 as averageRating FROM DownloadedSongEntity as song WHERE :albumId == id GROUP BY albumId""")
-    fun generateOfflineAlbumFlow(albumId: String): Flow<AlbumEntity?>
-
-    @Query("""SELECT count(artistId) as songCount, artistId as id, artistName as name, multiUserId, genre, searchArtist as searchName, imageUrl as artUrl, -1 as 'time', 0 as flag, -1 as albumCount, -1 as yearFormed FROM DownloadedSongEntity as song WHERE LOWER(id) == LOWER(:artistId) GROUP BY artistId""")
-    suspend fun generateOfflineArtist(artistId: String): ArtistEntity?
-
-    @Query("""SELECT SUM(playCount) AS acount, artist.* FROM songentity AS song, 
-              (
-                SELECT count(artistId) as songCount, artistId as id, searchArtist as searchName, multiUserId, artistName as name, genre, imageUrl as artUrl, -1 as 'time', 0 as flag, -1 as albumCount, -1 as yearFormed FROM DownloadedSongEntity as song 
-                WHERE LOWER(owner) == (SELECT username FROM credentialsentity WHERE primaryKey == 'power-ampache-2-credentials')
-                GROUP BY artistId ORDER BY artistName
-              ) AS artist
-            WHERE artist.id == song.artistId GROUP BY song.artistId ORDER BY acount DESC""")
-    suspend fun getMostPlayedOfflineArtists(): List<ArtistEntity>
-
-    @Query("""SELECT * FROM downloadedsongentity WHERE $multiUserCondition ORDER BY RANDOM() LIMIT 66""")
-    fun getRandomOfflineSongsFlow(): Flow<List<DownloadedSongEntity>>
-
-    @Query("DELETE FROM downloadedsongentity WHERE LOWER(mediaId) == LOWER(:songId)")
-    suspend fun deleteDownloadedSong(songId: String)
-
-    @Query("DELETE FROM downloadedsongentity")
-    suspend fun deleteAllDownloadedSong()
-
-    @Query("DELETE FROM downloadedsongentity where LOWER(albumName) == 'incurso'")
-    suspend fun deleteDownloadedSongTest()
-// --- OFFLINE ARTISTS RECOMMENDATIONS ---
-
-    @Query("""SELECT recommended.baseArtistId, 
-            count(song.artistId) as songCount, song.artistId as id, song.searchArtist as searchName, song.multiUserId as multiUserId, song.artistName as name, song.genre as genre, song.imageUrl as artUrl, -1 as 'time', 0 as flag, -1 as albumCount, -1 as yearFormed
-            from recommendedartistentity as recommended, downloadedsongentity as song 
-            WHERE LOWER(recommended.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
-            AND LOWER(:baseArtistId) == LOWER(recommended.baseArtistId)
-            AND recommended.recommendedArtistId == song.artistId
-            GROUP BY song.artistId
-            order by timestamp DESC LIMIT 66""")
-    suspend fun getRecommendedOfflineArtists(baseArtistId: String): List<ArtistEntity>
-
-
-    //@Query("""SELECT * from recommendedartistentity WHERE $multiUserCondition order by timestamp DESC""")
-    @Query("""SELECT recommended.baseArtistId, 
-            count(song.artistId) as songCount, song.artistId as id, song.searchArtist as searchName, song.multiUserId as multiUserId, song.artistName as name, song.genre as genre, song.imageUrl as artUrl, -1 as 'time', 0 as flag, -1 as albumCount, -1 as yearFormed
-            from recommendedartistentity as recommended, downloadedsongentity as song 
-            WHERE LOWER(recommended.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
-            AND recommended.recommendedArtistId == song.artistId
-            GROUP BY song.artistId
-            order by timestamp DESC LIMIT 166""")
-    fun getRecommendedOfflineArtists(): Flow<List<ArtistEntity>>
-
 // --- SETTINGS ---
 
     @Query("""SELECT * FROM localsettingsentity WHERE LOWER(username) == LOWER(COALESCE((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'), 'luci.sixsixsix.powerampache2.user.db.pa_default_user')) OR LOWER(username) == LOWER('luci.sixsixsix.powerampache2.user.db.pa_default_user') ORDER BY CASE WHEN LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) THEN 0 ELSE 1 END LIMIT 1""")
@@ -603,12 +388,6 @@ interface MusicDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun writeSettings(localSettingsEntity: LocalSettingsEntity)
-
-    @Query("""SELECT isOfflineModeEnabled FROM localsettingsentity WHERE LOWER(username) == LOWER(COALESCE((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'), 'luci.sixsixsix.powerampache2.user.db.pa_default_user')) OR LOWER(username) == LOWER('luci.sixsixsix.powerampache2.user.db.pa_default_user') ORDER BY CASE WHEN LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) THEN 0 ELSE 1 END LIMIT 1""")
-    fun offlineModeEnabledFlow(): Flow<Boolean?>
-
-    @Query("""SELECT isOfflineModeEnabled FROM localsettingsentity WHERE LOWER(username) == LOWER(COALESCE((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'), 'luci.sixsixsix.powerampache2.user.db.pa_default_user')) OR LOWER(username) == LOWER('luci.sixsixsix.powerampache2.user.db.pa_default_user') ORDER BY CASE WHEN LOWER(username) == LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) THEN 0 ELSE 1 END LIMIT 1""")
-    fun isOfflineModeEnabled(): Boolean?
 
 // --- GENRES ---
 
@@ -693,20 +472,6 @@ interface MusicDao {
             GROUP BY history.mediaId
             ORDER BY lastPlayed DESC LIMIT :limit""")
     fun getSongHistoryFlow(limit: Int = Constants.config.songsRecentFetchLimit): Flow<List<SongEntity>>
-
-    @Query("""SELECT history.*, song.* FROM historyentity as history, downloadedsongentity as song 
-            WHERE LOWER(history.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == 'power-ampache-2-credentials')) 
-            AND song.mediaId == history.mediaId
-            GROUP BY history.mediaId
-            ORDER BY lastPlayed DESC LIMIT :limit""")
-    suspend fun getOfflineSongHistory(limit: Int = Constants.config.songsRecentFetchLimit): List<DownloadedSongEntity>
-
-    @Query("""SELECT history.*, song.* FROM historyentity as history, downloadedsongentity as song 
-            WHERE LOWER(history.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == 'power-ampache-2-credentials')) 
-            AND song.mediaId == history.mediaId
-            GROUP BY history.mediaId
-            ORDER BY lastPlayed DESC LIMIT :limit""")
-    fun getOfflineSongHistoryFlow(limit: Int = Constants.config.songsRecentFetchLimit): Flow<List<DownloadedSongEntity>>
 
     @Query("DELETE FROM historyentity")
     suspend fun clearHistory()

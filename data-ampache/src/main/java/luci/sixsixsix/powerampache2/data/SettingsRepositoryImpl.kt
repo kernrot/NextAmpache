@@ -21,11 +21,6 @@
  */
 package luci.sixsixsix.powerampache2.data
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flow
-import luci.sixsixsix.mrlog.L
-import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.data.local.MusicDatabase
 import luci.sixsixsix.powerampache2.data.local.entities.toLocalSettings
 import luci.sixsixsix.powerampache2.data.local.entities.toLocalSettingsEntity
@@ -34,16 +29,14 @@ import luci.sixsixsix.powerampache2.domain.SettingsRepository
 import luci.sixsixsix.powerampache2.domain.errors.ErrorHandler
 import luci.sixsixsix.powerampache2.domain.models.settings.LocalSettings
 import luci.sixsixsix.powerampache2.domain.models.settings.SortMode
-import luci.sixsixsix.powerampache2.domain.utils.StorageManager
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
     api: MainNetwork,
-    private val db: MusicDatabase,
-    private val errorHandler: ErrorHandler,
-    private val storageManager: StorageManager
+    db: MusicDatabase,
+    errorHandler: ErrorHandler
 ): BaseAmpacheRepository(api, db, errorHandler), SettingsRepository {
 
     override suspend fun getLocalSettings(username: String?) =
@@ -66,37 +59,4 @@ class SettingsRepositoryImpl @Inject constructor(
                 saveLocalSettings(copy(isGlobalShuffleEnabled = newValue))
             }.isGlobalShuffleEnabled
         } ?: throw Exception("toggleGlobalShuffle, error saving global shuffle")
-
-    override suspend fun toggleOfflineMode() =
-        getUsername()?.let { username ->
-            getLocalSettings(username).apply {
-                val newValue = !isOfflineModeEnabled
-                saveLocalSettings(copy(isOfflineModeEnabled = newValue))
-            }.isOfflineModeEnabled
-        } ?: throw Exception("toggleOfflineMode, error ")
-
-    override suspend fun deleteAllDownloadedSongs() = flow {
-        L("deleteAllDownloadedSongs")
-        emit(Resource.Loading(true))
-        dao.deleteAllDownloadedSong()
-        // deleteAll() only removes the app folders, episodes saved in a custom folder (SAF) are deleted one by one
-        val failedEpisodePaths = db.podcastDao.getAllDownloadedEpisodePaths()
-            .filter { it.startsWith("content://") }
-            .filterNot { path ->
-                try {
-                    storageManager.deleteEpisodeFile(path)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    errorHandler.logError(e)
-                    false
-                }
-            }
-        db.podcastDao.deleteAllDownloadedEpisodes(keepPaths = failedEpisodePaths)
-        L("after deleteAllDownloadedSongs db")
-
-        storageManager.deleteAll()
-        emit(Resource.Success(data = Any(), networkData = Any()))
-        emit(Resource.Loading(false))
-    }.catch { e -> errorHandler("deleteAllDownloadedSongs()", e, this) }
 }

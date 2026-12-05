@@ -70,9 +70,13 @@ fun SheetDragHandle(
         MiniPlayer(
             modifier = Modifier.fillMaxSize(),
             mainViewModel = mainViewModel,
-            isQueueOpen = false,
+            isQueueOpen = mainViewModel.state.isQueueOpen,
+            isSearchOpen = mainViewModel.state.isSearchOpen,
             onQueueToggleClick = {
                 mainViewModel.onEvent(luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent.OpenQueue)
+            },
+            onSearchToggleClick = {
+                mainViewModel.onEvent(luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent.ToggleSearch)
             }
         )
     }

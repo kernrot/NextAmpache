@@ -31,17 +31,14 @@ import kotlinx.coroutines.launch
 import luci.sixsixsix.mrlog.L
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Constants.SEARCH_TIMEOUT
-import luci.sixsixsix.powerampache2.common.exportSong
-import luci.sixsixsix.powerampache2.common.isAutomotive
 import luci.sixsixsix.powerampache2.presentation.navigation.Ampache2NavGraphs
 import luci.sixsixsix.powerampache2.common.startCastPluginActivity
 import luci.sixsixsix.powerampache2.common.toPlayerMediaItem
-import luci.sixsixsix.powerampache2.worker.SongDownloadWorker
 import luci.sixsixsix.powerampache2.player.PlayerEvent.*
 import luci.sixsixsix.powerampache2.presentation.models.PlayableUI
-import luci.sixsixsix.powerampache2.presentation.models.PodcastEpisodeUI
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.models.toSong
+import luci.sixsixsix.powerampache2.presentation.models.toSongUI
 
 /**
  * UI ACTIONS AND EVENTS (play, stop, skip, like, download, etc ...)
@@ -94,14 +91,6 @@ fun MainViewModel.handleEvent(event: MainEvent, context: Context) {
         is MainEvent.OnAddSongToQueue ->
             playlistManager.addToCurrentQueue(event.song)
         is MainEvent.OnAddSongToPlaylist -> {}
-        is MainEvent.OnDownloadSong ->
-            if (!context.isAutomotive) downloadSong(event.song)
-        is MainEvent.OnDownloadEpisode -> viewModelScope.launch {
-            if (!context.isAutomotive) podcastRepository.downloadEpisode(event.episode.episode)
-        }
-        is MainEvent.OnDeleteDownloadedEpisode -> viewModelScope.launch {
-            podcastRepository.deleteDownloadedEpisode(event.episode.episode)
-        }
         is MainEvent.OnShareSong -> viewModelScope.launch {
             shareManager.shareSongDeepLink(context, event.song.toSong())
         }
@@ -136,17 +125,6 @@ fun MainViewModel.handleEvent(event: MainEvent, context: Context) {
         MainEvent.FavouriteSong -> currentSong()?.let {
             favouriteSong(it)
         }
-        is MainEvent.OnDownloadedSongDelete ->
-            deleteDownloadedSong(event.song)
-        is MainEvent.OnDownloadedSongListDelete ->
-            deleteDownloadedSongs(event.songs)
-        is MainEvent.OnDownloadSongs ->
-            if (!context.isAutomotive) downloadSongs(event.songs)
-        is MainEvent.OnStopDownloadSongs -> viewModelScope.launch {
-            SongDownloadWorker.stopAllDownloads(context)
-            observeDownloads(context)
-            state = state.copy(isDownloading = false)
-        }
         MainEvent.OnFabPress ->
             getSongsForQuickPlay()
         MainEvent.OpenQueue -> {
@@ -167,32 +145,39 @@ fun MainViewModel.handleEvent(event: MainEvent, context: Context) {
                 Ampache2NavGraphs.navigateToSongDetail()
             }
         }
+        MainEvent.ToggleSearch -> {
+            val opening = !state.isSearchOpen
+            if (opening && (state.isQueueOpen || state.isSongDetailOpen)) {
+                state = state.copy(isQueueOpen = false, isSongDetailOpen = false, isSearchOpen = true)
+                Ampache2NavGraphs.navigator?.navigateUp()
+            } else {
+                state = state.copy(isSearchOpen = opening)
+            }
+        }
         is MainEvent.SetQueueOpen -> {
             state = state.copy(isQueueOpen = event.isOpen)
         }
         is MainEvent.SetSongDetailOpen -> {
             state = state.copy(isSongDetailOpen = event.isOpen)
         }
+        is MainEvent.SetSearchOpen -> {
+            state = state.copy(isSearchOpen = event.isOpen)
+        }
+        is MainEvent.PlayFromVoiceSearch -> viewModelScope.launch {
+            startPlayLoading()
+            val songs = voiceSearchPlaybackResolver.resolveSongs(event.query, event.extras)
+            if (songs.isNotEmpty()) {
+                val songUIs = songs.toSongUI { false }
+                playSongReplacePlaylist(songUIs.first(), songUIs)
+            } else {
+                stopPlayLoading()
+            }
+        }
         MainEvent.Reset -> {
             resetStopMusic()
         }
-        is MainEvent.OnExportDownloadedSong -> viewModelScope.launch {
-            try {
-                context.exportSong(
-                    mimeType = event.song.mime,
-                    offlineUri = songsRepository.getSongUri(event.song.toSong()),
-                )
-            } catch (e: Exception) {
-                errorHandler.updateErrorLogMessage(e.stackTraceToString())
-            }
-        }
-
         is MainEvent.OnRateSong -> viewModelScope.launch {
             rateSong(event.song, event.rate)
-        }
-
-        MainEvent.OnEnableOfflineMode -> viewModelScope.launch {
-            toggleOfflineMode()
         }
 
         MainEvent.OnCastPress -> {
@@ -305,10 +290,8 @@ private fun MainViewModel.play(song: PlayableUI) {
 private fun MainViewModel.playSongForce(song: PlayableUI) = viewModelScope.launch {
     L( "MainEvent.Play", "playing song")
     try {
-        val startPositionMs =
-            if (song is PodcastEpisodeUI) episodeResumeTracker.startPositionMs(song.episode.id) else 0L
         simpleMediaServiceHandler.onPlayerEvent(
-            ForcePlay(song.toPlayerMediaItem(playableUriResolver(song)), startPositionMs)
+            ForcePlay(song.toPlayerMediaItem(playableUriResolver(song)), 0L)
         )
     } catch (e: Exception) {
         logToErrorLogs("fun MainViewModel.playSongForce EXCEPTION, loading song data now")

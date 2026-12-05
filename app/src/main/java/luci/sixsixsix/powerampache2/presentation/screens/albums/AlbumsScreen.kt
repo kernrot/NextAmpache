@@ -79,7 +79,6 @@ fun AlbumsScreen(
 ) {
     val swipeRefreshState = rememberSwipeRefreshState(isRefreshing = viewModel.state.isRefreshing)
     val state = viewModel.state
-    val offlineModeState by viewModel.offlineModeStateFlow.collectAsState()
 
     var orientation by remember { mutableIntStateOf(Configuration.ORIENTATION_PORTRAIT) }
     val configuration = LocalConfiguration.current
@@ -131,12 +130,10 @@ fun AlbumsScreen(
         )
 
         if (state.albums.isEmpty()) {
-            if (!offlineModeState && state.isLoading) {
+            if (state.isLoading) {
                 LoadingScreen()
-            } else if (!offlineModeState) {
+            } else {
                 EmptyListView(title = stringResource(id = R.string.albums_emptyView_warning))
-            } else if (!state.isLoading) {
-                EmptyListView(title = stringResource(id = R.string.offline_noData_warning))
             }
         } else {
             SwipeRefresh(

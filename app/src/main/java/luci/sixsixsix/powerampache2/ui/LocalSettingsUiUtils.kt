@@ -21,7 +21,6 @@
  */
 package luci.sixsixsix.powerampache2.ui
 
-import android.os.Build
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.domain.models.settings.PowerAmpTheme
 import luci.sixsixsix.powerampache2.domain.models.settings.StreamingQuality
@@ -37,10 +36,6 @@ val streamQualityDropdownItems = listOf(
 
 
 val themesDropDownItems = listOf(
-    PowerAmpTheme.MATERIAL_YOU_SYSTEM.toPowerAmpacheDropdownItem(),
-    PowerAmpTheme.MATERIAL_YOU_DARK.toPowerAmpacheDropdownItem(),
-    PowerAmpTheme.MATERIAL_YOU_LIGHT.toPowerAmpacheDropdownItem(),
-    PowerAmpTheme.SYSTEM.toPowerAmpacheDropdownItem(),
     PowerAmpTheme.DARK.toPowerAmpacheDropdownItem(),
     PowerAmpTheme.LIGHT.toPowerAmpacheDropdownItem(),
 )
@@ -54,19 +49,11 @@ fun StreamingQuality.toPowerAmpacheDropdownItem() =
 fun PowerAmpTheme.getTitleRes() = when(this) {
     PowerAmpTheme.DARK -> R.string.theme_dark_title
     PowerAmpTheme.LIGHT -> R.string.theme_light_title
-    PowerAmpTheme.MATERIAL_YOU_DARK -> R.string.theme_dark_materialYou_title
-    PowerAmpTheme.MATERIAL_YOU_LIGHT -> R.string.theme_light_materialYou_title
-    PowerAmpTheme.MATERIAL_YOU_SYSTEM -> R.string.theme_system_materialYou_title
-    PowerAmpTheme.SYSTEM -> R.string.theme_system_title
 }
 
 fun PowerAmpTheme.isThemeAvailable() = when(this) {
     PowerAmpTheme.DARK -> true
     PowerAmpTheme.LIGHT -> true
-    PowerAmpTheme.MATERIAL_YOU_DARK -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    PowerAmpTheme.MATERIAL_YOU_LIGHT -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    PowerAmpTheme.MATERIAL_YOU_SYSTEM -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    PowerAmpTheme.SYSTEM -> true
 }
 
 fun StreamingQuality.getTitleRes() = when(this) {

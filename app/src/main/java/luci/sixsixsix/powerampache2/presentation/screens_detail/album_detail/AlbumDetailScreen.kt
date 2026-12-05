@@ -55,7 +55,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,7 +73,6 @@ import luci.sixsixsix.powerampache2.presentation.common.songitem.SubtitleString
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogOpen
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogViewModel
-import luci.sixsixsix.powerampache2.presentation.dialogs.EraseConfirmDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.InfoDialogAlbum
 import luci.sixsixsix.powerampache2.presentation.dialogs.ShareDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.InfoDialogSong
@@ -105,13 +103,11 @@ fun AlbumDetailScreen(
     val isGlobalShuffleOn by viewModel.globalShuffleStateFlow.collectAsState()
     val songs = viewModel.state.getSongList()
     val currentSongState by mainViewModel.currentSongStateFlow().collectAsState()
-    val isOffline by viewModel.offlineModeStateFlow.collectAsStateWithLifecycle()
 
     val swipeRefreshState = rememberSwipeRefreshState(isRefreshing = viewModel.state.isRefreshing)
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
     var infoVisibility by remember { mutableStateOf(false) }
     var playlistsDialogOpen by remember { mutableStateOf(AddToPlaylistOrQueueDialogOpen(false)) }
-    var showDeleteAllDownloadedSongsDialog by remember { mutableStateOf(false) }
 
     var orientation by remember { mutableIntStateOf(Configuration.ORIENTATION_PORTRAIT) }
     val configuration = LocalConfiguration.current
@@ -154,34 +150,6 @@ fun AlbumDetailScreen(
         }
     }
 
-    // Delete all downloaded songs dialog
-    if(showDeleteAllDownloadedSongsDialog) {
-        EraseConfirmDialog(
-            onDismissRequest = { showDeleteAllDownloadedSongsDialog = false },
-            onConfirmation = {
-                showDeleteAllDownloadedSongsDialog = false
-                mainViewModel.onEvent(MainEvent.OnDownloadedSongListDelete(songs))
-            },
-            dialogTitle = stringResource(id = R.string.warning_album_songList_remove_title),
-            dialogText = stringResource(id = R.string.warning_album_songList_remove_subtitle)
-        )
-    }
-
-    var showDeleteFromDownloadsDialog by remember { mutableStateOf<SongUI?>(null) }
-    showDeleteFromDownloadsDialog?.let { songToRemove ->
-        EraseConfirmDialog(
-            onDismissRequest = {
-                showDeleteFromDownloadsDialog = null
-            },
-            onConfirmation = {
-                showDeleteFromDownloadsDialog = null
-                mainViewModel.onEvent(MainEvent.OnDownloadedSongDelete(songToRemove))
-            },
-            dialogTitle = stringResource(id = R.string.warning_song_delete_downloaded_title),
-            dialogText = "Delete ${songToRemove.name} from downloads?"
-        )
-    }
-
     var showSongInfoDialog by remember { mutableStateOf(ShowSongInfoDialogOpen(false)) }
     if (showSongInfoDialog.isOpen) {
         showSongInfoDialog.song?.let { songToShow ->
@@ -215,10 +183,7 @@ fun AlbumDetailScreen(
     var imageError by remember { mutableStateOf(false) }
 
     // TODO: investigate the warning about suspicious cascading if expression (also isNotBlank warning)
-    val artUrl = if (isOffline != null && isOffline == true && songs.isNotEmpty()) {
-        // in offline mode, grab url from a song
-        songs[0].imageUrl
-    } else if(album.artUrl.isNotBlank()) {
+    val artUrl = if(album.artUrl.isNotBlank()) {
         album.artUrl
     } else { //if (pluginAlbum != null) {
         // try with the plugin art
@@ -311,8 +276,6 @@ fun AlbumDetailScreen(
                         isBuffering = mainViewModel.isBuffering,
                         isPlayingAlbum = isPlayingAlbum,
                         isLikeLoading = state.isLikeLoading,
-                        isAlbumDownloaded = state.isAlbumDownloaded,
-                        isDownloading = mainViewModel.state.isDownloading,
                         isPlaylistEditLoading = addToPlaylistOrQueueDialogViewModel.state.isPlaylistEditLoading,
                         isGlobalShuffleOn = isGlobalShuffleOn ,
                         artistClickListener = { artistId ->
@@ -338,12 +301,6 @@ fun AlbumDetailScreen(
                                 }
                                 AlbumInfoViewEvents.SHARE_ALBUM ->
                                     viewModel.onEvent(AlbumDetailEvent.OnShareAlbum)
-                                AlbumInfoViewEvents.DOWNLOAD_ALBUM -> if (!state.isAlbumDownloaded) {
-                                    mainViewModel.onEvent(MainEvent.OnDownloadSongs(songs))
-                                } else {
-                                    // if entire album is downloaded, the button will delete instead.
-                                    showDeleteAllDownloadedSongsDialog = true
-                                }
                                 AlbumInfoViewEvents.SHUFFLE_PLAY_ALBUM -> {
                                     viewModel.onEvent(AlbumDetailEvent.OnShufflePlaylistToggle)
                                 }
@@ -354,8 +311,6 @@ fun AlbumDetailScreen(
                                     )
                                 AlbumInfoViewEvents.FAVOURITE_ALBUM ->
                                     viewModel.onEvent(AlbumDetailEvent.OnFavouriteAlbum)
-                                AlbumInfoViewEvents.STOP_DOWNLOAD_ALBUM ->
-                                    mainViewModel.onEvent(MainEvent.OnStopDownloadSongs)
                             }
                         }
                     )
@@ -382,12 +337,6 @@ fun AlbumDetailScreen(
                                             SongItemEvent.SHOW_SONG_INFO ->
                                                 showSongInfoDialog = ShowSongInfoDialogOpen(
                                                     isOpen = true, song = song)
-                                            SongItemEvent.DOWNLOAD_SONG ->
-                                                mainViewModel.onEvent(MainEvent.OnDownloadSong(song))
-                                            SongItemEvent.DELETE_DOWNLOADED_SONG ->
-                                                showDeleteFromDownloadsDialog = song
-                                            SongItemEvent.EXPORT_DOWNLOADED_SONG ->
-                                                mainViewModel.onEvent(MainEvent.OnExportDownloadedSong(song))
                                             SongItemEvent.GO_TO_ALBUM -> { } // No ACTION, we're already in this album //navigator.navigate(AlbumDetailScreenDestination(viewModel.state.album.id, viewModel.state.album))
                                             SongItemEvent.GO_TO_ARTIST ->
                                                 Ampache2NavGraphs.navigateToArtist(navigator,

@@ -1,3 +1,14 @@
+## AAOS Fork Highlights (NextAmpache)
+
+This repository is a streamlined Android Automotive OS (AAOS) fork of Power Ampache 2, tailored for in-car infotainment displays (e.g., Volvo / Polestar):
+
+- **AAOS UI and Controls:** Fixed bottom mini-player with large circular Play and Next buttons, Playlist (German: *Wiedergabeliste*) toggle, and integrated Search button (auto-focusing the input field and soft keyboard). Top bar cleaned up by removing redundant Search, Queue, and Quick Play icons.
+- **AAOS Media Widget and Voice Control (Gemini / Google Assistant):** `SimpleMediaService` is opted in for the AAOS home-screen media widget (`androidx.car.app.launchable="true"`, `android:appCategory="audio"`). Supports voice playback via `MediaSession.Callback` (`onSetMediaItems`, `onPlaybackResumption`) and `MEDIA_PLAY_FROM_SEARCH` for generic music playback as well as artist, album, and song queries.
+- **Distraction-Optimized and Android 16 Ready:** Declared `distractionOptimized="true"` for uninterrupted in-drive operation, targeting `targetSdk = 36` with full `enableEdgeToEdge()` and system-bar / display-cutout inset handling.
+- **Lean Codebase:** Podcast, episode, and offline download features removed across `domain`, `data-ampache`, and `app` (Room schema v88 with auto-migration). Theme module incorporated directly into `:app` with `Dark` and `Light` themes only.
+
+---
+
 <div align="center">
 <h1> Power Ampache 2 - Fork for AAOS Android Automotive Platform</h1>
 

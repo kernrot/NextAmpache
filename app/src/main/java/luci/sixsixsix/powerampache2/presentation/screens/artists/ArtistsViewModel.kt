@@ -34,26 +34,17 @@ import kotlinx.coroutines.launch
 import luci.sixsixsix.mrlog.L
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.domain.usecase.artists.ArtistsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.OfflineModeFlowUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class ArtistsViewModel @Inject constructor(
-    private val artistsUseCase: ArtistsUseCase,
-    offlineModeFlow: OfflineModeFlowUseCase
+    private val artistsUseCase: ArtistsUseCase
 ) : ViewModel() {
     var state by mutableStateOf(ArtistsState())
     private var isEndOfDataReached: Boolean = false
 
-    val offlineModeStateFlow = offlineModeFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
-
     init {
-        viewModelScope.launch {
-            offlineModeStateFlow.collectLatest {
-                getArtists()
-            }
-        }
+        getArtists()
     }
 
     fun onEvent(event: ArtistEvent) {
@@ -92,7 +83,7 @@ class ArtistsViewModel @Inject constructor(
                         state = state.copy(artists = artists)
                         L( "viewmodel.getArtists size ${state.artists.size}")
                     }
-                    isEndOfDataReached = (result.networkData.isNullOrEmpty() && offset > 0) || offlineModeStateFlow.value
+                    isEndOfDataReached = (result.networkData.isNullOrEmpty() && offset > 0)
                     L("viewmodel.getArtists is bottom reached? $isEndOfDataReached size of new network array ${result.networkData?.size}")
                 }
                 is Resource.Error -> {

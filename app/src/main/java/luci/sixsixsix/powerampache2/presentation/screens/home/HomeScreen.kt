@@ -86,7 +86,6 @@ fun HomeScreen(
     val recentAlbums by viewModel.recentlyPlayedStateFlow.collectAsState()
     val flaggedAlbums by viewModel.flaggedAlbumsStateFlow.collectAsState()
     val frequentAlbums by viewModel.frequentlyPlayedStateFlow.collectAsState()
-    val offlineModeState by viewModel.offlineModeStateFlow.collectAsState()
     val highestAlbums by viewModel.highestRatedAlbumsStateFlow.collectAsState()
     val randomAlbums by viewModel.randomAlbumsStateFlow.collectAsStateWithLifecycle()
     val recommendedArtists by viewModel.artistsRecommendedFlow.collectAsStateWithLifecycle()
@@ -106,7 +105,7 @@ fun HomeScreen(
         HomeScreenRowItems.Nothing(isLoadingData(state, playlists, recentAlbums, frequentAlbums, randomAlbums))
     )
 
-    val showEmptyView = isNoData(state, playlists, recentAlbums, frequentAlbums, randomAlbums) && offlineModeState
+    val showEmptyView = false
     LaunchedEffect(showEmptyView) {
         // wait 1.2 seconds before showing the switch
         delay(1200)

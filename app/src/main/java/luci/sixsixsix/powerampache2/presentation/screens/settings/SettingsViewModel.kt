@@ -55,18 +55,12 @@ import luci.sixsixsix.powerampache2.domain.models.settings.LocalSettings
 import luci.sixsixsix.powerampache2.domain.models.settings.PowerAmpTheme
 import luci.sixsixsix.powerampache2.domain.usecase.ServerInfoStateFlowUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.UserFlowUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.ClearCustomDownloadLocationUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.DeleteAllDownloadedSongsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.GetCustomDownloadLocationUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.GetLocalSettingsUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.LocalSettingsFlowUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.OfflineModeFlowUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.SaveLocalSettingsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.SetCustomDownloadLocationUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.SleepTimerEndTimestampFlow
 import luci.sixsixsix.powerampache2.domain.usecase.settings.SleepTimerSetWaitSongEndUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.SleepTimerWaitSongEnd
-import luci.sixsixsix.powerampache2.domain.usecase.settings.ToggleOfflineModeUseCase
 import luci.sixsixsix.powerampache2.domain.utils.AlarmScheduler
 import luci.sixsixsix.powerampache2.domain.utils.SharedPreferencesManager
 import java.time.Instant
@@ -84,16 +78,10 @@ class SettingsViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val saveLocalSettingsUseCase: SaveLocalSettingsUseCase,
     private val getLocalSettingsUseCase: GetLocalSettingsUseCase,
-    private val toggleOfflineMode: ToggleOfflineModeUseCase,
-    private val deleteAllDownloadedSongs: DeleteAllDownloadedSongsUseCase,
     private val sleepTimerWaitSongEnd: SleepTimerWaitSongEnd,
     private val sleepTimerEndTimestampFlow: SleepTimerEndTimestampFlow,
     private val sleepTimerSetWaitSongEndUseCase: SleepTimerSetWaitSongEndUseCase,
-    private val clearCustomDownloadLocationUseCase: ClearCustomDownloadLocationUseCase,
-    private val getCustomDownloadLocationUseCase: GetCustomDownloadLocationUseCase,
-    private val setCustomDownloadLocationUseCase: SetCustomDownloadLocationUseCase,
     localSettingsFlow: LocalSettingsFlowUseCase,
-    offlineModeFlowUseCase: OfflineModeFlowUseCase,
     userFlowUseCase: UserFlowUseCase,
     serverInfoStateFlowUseCase: ServerInfoStateFlowUseCase,
     private val errorHandler: ErrorHandler,
@@ -117,18 +105,12 @@ class SettingsViewModel @Inject constructor(
         targetBufferBytes = sharedPreferencesManager.targetBufferBytes,
         sleepTimerEndTime = getSleepTimerDescription(),
         sleepTimerMins = 0,
-        sleepTimerWaitSongEnd = sleepTimerWaitSongEnd(),
-        customDownloadLocation = getCustomDownloadLocationUseCase()
+        sleepTimerWaitSongEnd = sleepTimerWaitSongEnd()
     )
 
     var playerSettingsStateFlow = MutableStateFlow(playerSettingsInitialState())
         private set
     val logs by mutableStateOf(mutableListOf<String>())
-
-    val offlineModeStateFlow = offlineModeFlowUseCase().map {
-        errorHandler.updateUserMessage("")
-            it
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
     val localSettingsStateFlow = localSettingsFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), LocalSettings.defaultSettings())
@@ -313,32 +295,16 @@ class SettingsViewModel @Inject constructor(
                 val snapped = allowedScaleValues.minByOrNull { kotlin.math.abs(it - event.newValue) } ?: 100
                 updateSettings { it.copy(uiScale = snapped) }
             }
-            SettingsEvent.DeleteDownloads -> deleteAllDownloads()
             is SettingsEvent.OnMonoValueChange ->
                 updateSettings { it.copy(isMonoAudioEnabled = event.isMono) }
             is SettingsEvent.OnNormalizeValueChange ->
                 updateSettings { it.copy(isNormalizeVolumeEnabled = event.isVolumeNormalized) }
-            is SettingsEvent.OnSmartDownloadValueChange ->
-                updateSettings { it.copy(isSmartDownloadsEnabled = event.isSmartDownloadEnabled) }
             SettingsEvent.UpdateNow -> { }
             is SettingsEvent.OnAutomaticUpdateValueChange ->
                 updateSettings { it.copy(enableAutoUpdates = event.isAutoUpdate) }
 
-            SettingsEvent.OnOfflineToggle -> viewModelScope.launch {
-                toggleOfflineMode()
-            }
-
             SettingsEvent.GoToWebsite ->
                 application.openLinkInBrowser(application.getString(R.string.website))
-
-            is SettingsEvent.OnDownloadsSdCardValueChange ->
-                updateSettings { it.copy(isDownloadsSdCard = event.isDownloadsSdCard) }
-
-            is SettingsEvent.OnDownloadAfterPlayChange ->
-                updateSettings { it.copy(saveSongAfterPlayback = event.isDownload) }
-
-            is SettingsEvent.OnDownloadFavouriteAfterPlayChange ->
-                updateSettings { it.copy(saveFavouriteSongAfterPlayback = event.isDownloadFavourite) }
 
             SettingsEvent.OnResetSleepTimer -> {
                 // calling resetSleepTimerUseCase() will also cancel the alarm
@@ -358,18 +324,6 @@ class SettingsViewModel @Inject constructor(
                 sleepTimerSetWaitSongEndUseCase(event.waitForSongEnd)
                 playerSettingsStateFlow.value = playerSettingsStateFlow.value.copy(
                     sleepTimerWaitSongEnd = event.waitForSongEnd
-                )
-            }
-            is SettingsEvent.OnChooseCustomDirDownloads -> viewModelScope.launch {
-                setCustomDownloadLocationUseCase(event.uri)
-                playerSettingsStateFlow.value = playerSettingsStateFlow.value.copy(
-                    customDownloadLocation = event.uri
-                )
-            }
-            SettingsEvent.OnClearCustomDirDownloads -> viewModelScope.launch {
-                clearCustomDownloadLocationUseCase()
-                playerSettingsStateFlow.value = playerSettingsStateFlow.value.copy(
-                    customDownloadLocation = null
                 )
             }
         }
@@ -399,16 +353,6 @@ class SettingsViewModel @Inject constructor(
         return formatter.format(localTime)
     }
 
-
-    private fun deleteAllDownloads() = viewModelScope.launch {
-        deleteAllDownloadedSongs().collect { result -> when(result) {
-            is Resource.Success -> { result.data?.let {
-                Toast.makeText(application, R.string.settings_deleteDownloads_success, Toast.LENGTH_LONG).show() } }
-            is Resource.Error ->
-                Toast.makeText(application, R.string.settings_deleteDownloads_fail, Toast.LENGTH_LONG).show()
-            is Resource.Loading -> { }
-        } }
-    }
 
     private fun setTheme(theme: PowerAmpTheme) {
         viewModelScope.launch {

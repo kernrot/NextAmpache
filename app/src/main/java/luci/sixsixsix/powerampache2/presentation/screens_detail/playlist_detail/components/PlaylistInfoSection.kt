@@ -51,8 +51,6 @@ import luci.sixsixsix.powerampache2.presentation.models.SongUI
 enum class PlaylistInfoViewEvents {
     PLAY_PLAYLIST,
     SHARE_PLAYLIST,
-    DOWNLOAD_PLAYLIST,
-    STOP_DOWNLOAD_PLAYLIST,
     SHUFFLE_PLAY_PLAYLIST,
     LIKE_PLAYLIST,
     ADD_PLAYLIST_TO_PLAYLIST
@@ -65,7 +63,6 @@ fun PlaylistInfoSection(
     isLoading: Boolean,
     isPlayingPlaylist: Boolean,
     isBuffering: Boolean,
-    isDownloading: Boolean,
     isGlobalShuffleOn: Boolean,
     isPlaylistEditLoading: Boolean,
     isLikeAvailable: Boolean,
@@ -155,7 +152,6 @@ fun PlaylistInfoSection(
             playlist = playlist,
             iconTint = iconTint,
             eventListener = eventListener,
-            isDownloading = isDownloading,
             isPlaylistEditLoading = isPlaylistEditLoading,
             isGlobalShuffleOn = isGlobalShuffleOn,
             isLikeAvailable = isLikeAvailable,
@@ -177,7 +173,6 @@ fun PlaylistInfoSectionPreview() {
         Modifier,
         Playlist.mock(),
         isPlayingPlaylist = true,
-        isDownloading = false,
         isGlobalShuffleOn = true,
         songs = listOf(
             SongUI.mockSongUI, SongUI.mockSongUI, SongUI.mockSongUI,

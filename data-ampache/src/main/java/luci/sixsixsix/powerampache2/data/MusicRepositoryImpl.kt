@@ -449,7 +449,4 @@ class MusicRepositoryImpl @Inject constructor(
 
         emit(Resource.Loading(false))
     }.catch { e -> errorHandler("logout()", e, this) }
-
-    override suspend fun isDownloadsSdCard(): Boolean =
-        dao.getSettings()?.toLocalSettings()?.isDownloadsSdCard == true
 }

@@ -117,27 +117,6 @@ fun SongDropDownMenu(
         ) {
             songItemEventListener(SongItemEvent.SHOW_SONG_INFO)
         }
-        if (isSongAvailableOffline) {
-            SongDropDownMenuItem(
-                text = R.string.dropdownMenu_item_export,
-                iconImageVector = Icons.Default.SaveAlt
-            ) {
-                songItemEventListener(SongItemEvent.EXPORT_DOWNLOADED_SONG)
-            }
-            SongDropDownMenuItem(
-                text = R.string.dropdownMenu_item_deleteDownloaded,
-                iconImageVector = Icons.Default.Delete
-            ) {
-                songItemEventListener(SongItemEvent.DELETE_DOWNLOADED_SONG)
-            }
-        } else if (!LocalContext.current.isAutomotive) {
-            SongDropDownMenuItem(
-                text = R.string.dropdownMenu_item_download,
-                iconImageVector = Icons.Default.Download
-            ) {
-                songItemEventListener(SongItemEvent.DOWNLOAD_SONG)
-            }
-        }
     }
 }
 

@@ -39,13 +39,11 @@ import luci.sixsixsix.powerampache2.data.remote.dto.toError
 import luci.sixsixsix.powerampache2.data.remote.dto.toPlaylist
 import luci.sixsixsix.powerampache2.data.remote.dto.toSong
 import luci.sixsixsix.powerampache2.di.LocalDataSource
-import luci.sixsixsix.powerampache2.di.OfflineModeDataSource
 import luci.sixsixsix.powerampache2.di.RemoteDataSource
 import luci.sixsixsix.powerampache2.domain.PlaylistsRepository
 import luci.sixsixsix.powerampache2.domain.common.Constants
 import luci.sixsixsix.powerampache2.domain.common.Constants.ALWAYS_FETCH_ALL_PLAYLISTS
 import luci.sixsixsix.powerampache2.domain.datasource.PlaylistsDbDataSource
-import luci.sixsixsix.powerampache2.domain.datasource.PlaylistsOfflineDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.PlaylistsRemoteDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.TotalCount
 import luci.sixsixsix.powerampache2.domain.errors.ErrorHandler
@@ -69,7 +67,6 @@ import javax.inject.Singleton
 @Singleton
 class PlaylistsRepositoryImpl @Inject constructor(
     @LocalDataSource private val playlistsDbDataSource: PlaylistsDbDataSource,
-    @OfflineModeDataSource private val playlistsOfflineDataSource: PlaylistsOfflineDataSource,
     @RemoteDataSource private val playlistsRemoteDataSource: PlaylistsRemoteDataSource,
     private val api: MainNetwork,
     db: MusicDatabase,
@@ -77,11 +74,7 @@ class PlaylistsRepositoryImpl @Inject constructor(
     private val configProvider: ConfigProvider,
 ): BaseAmpacheRepository(api, db, errorHandler), PlaylistsRepository {
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override val playlistsFlow: Flow<List<Playlist>> = offlineModeFlow.flatMapLatest { isOffline ->
-        if (isOffline) { playlistsOfflineDataSource.playlistsFlow
-        } else playlistsDbDataSource.playlistsFlow
-    }
+    override val playlistsFlow: Flow<List<Playlist>> = playlistsDbDataSource.playlistsFlow
 
     override fun getPlaylistFlow(id: String) = playlistsDbDataSource.getPlaylist(id)
 
@@ -94,21 +87,15 @@ class PlaylistsRepositoryImpl @Inject constructor(
 
         val dbList = mutableListOf<Playlist>()
         if (offset == 0) {
-            val isOfflineModeEnabled = isOfflineModeEnabled()
-            val localPlaylists = if (isOfflineModeEnabled) {
-                playlistsOfflineDataSource.getPlaylists(query)
-            } else {
-                playlistsDbDataSource.getPlaylists(query)
-            }
+            val localPlaylists = playlistsDbDataSource.getPlaylists(query)
             dbList.addAll(localPlaylists)
 
             val isDbEmpty = localPlaylists.isEmpty() && query.isEmpty()
-            if (!isDbEmpty || isOfflineModeEnabled) {
-                // show empty list if offline mode enabled because this will be the actual result, there won't be an api call
+            if (!isDbEmpty) {
                 emit(Resource.Success(data = localPlaylists))
             }
             val shouldLoadCacheOnly = !isDbEmpty && !fetchRemote
-            if(shouldLoadCacheOnly || isOfflineModeEnabled) {
+            if(shouldLoadCacheOnly) {
                 emit(Resource.Loading(false))
                 return@flow
             }
@@ -304,12 +291,6 @@ class PlaylistsRepositoryImpl @Inject constructor(
     ): Flow<Resource<List<Song>>> = flow {
         emit(Resource.Loading(true))
         val playlistId = playlist.id
-
-        if (isOfflineModeEnabled()) {
-            emit(Resource.Success(data = playlistsOfflineDataSource.getSongsFromPlaylist(playlistId), networkData = null))
-            emit(Resource.Loading(false))
-            return@flow
-        }
 
         val dbData = playlistsDbDataSource.getSongsFromPlaylist(playlist)
         emit(Resource.Success(data = dbData, networkData = null))

@@ -22,21 +22,16 @@
 
 package luci.sixsixsix.powerampache2.player
 
-import luci.sixsixsix.powerampache2.domain.PodcastRepository
 import luci.sixsixsix.powerampache2.domain.SongsRepository
 import luci.sixsixsix.powerampache2.presentation.models.PlayableUI
-import luci.sixsixsix.powerampache2.presentation.models.PodcastEpisodeUI
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.models.toSong
 import javax.inject.Inject
 
-/** each item type goes to its own repository, so the server always gets the right type and id */
 class PlayableUriResolver @Inject constructor(
     private val songsRepository: SongsRepository,
-    private val podcastRepository: PodcastRepository,
 ) {
     suspend operator fun invoke(item: PlayableUI): String = when (item) {
         is SongUI -> songsRepository.getSongUri(item.toSong())
-        is PodcastEpisodeUI -> podcastRepository.getEpisodeUri(item.episode)
     }
 }

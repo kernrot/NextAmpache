@@ -47,8 +47,6 @@ import luci.sixsixsix.powerampache2.presentation.common.MusicAttributeChips
 enum class AlbumInfoViewEvents {
     PLAY_ALBUM,
     SHARE_ALBUM,
-    DOWNLOAD_ALBUM,
-    STOP_DOWNLOAD_ALBUM,
     SHUFFLE_PLAY_ALBUM,
     ADD_ALBUM_TO_PLAYLIST,
     FAVOURITE_ALBUM
@@ -61,8 +59,6 @@ fun AlbumInfoSection(
     isBuffering: Boolean,
     isPlayLoading: Boolean,
     isLikeLoading: Boolean,
-    isDownloading: Boolean,
-    isAlbumDownloaded: Boolean,
     isPlaylistEditLoading: Boolean,
     isGlobalShuffleOn: Boolean,
     modifier: Modifier,
@@ -125,10 +121,8 @@ fun AlbumInfoSection(
             modifier = Modifier.fillMaxWidth(),
             album = album,
             isPlayLoading = isPlayLoading,
-            isAlbumDownloaded = isAlbumDownloaded,
             isPlayingAlbum = isPlayingAlbum,
             isPlaylistEditLoading = isPlaylistEditLoading,
-            isDownloading = isDownloading,
             eventListener = eventListener,
             isBuffering = isBuffering,
             isGlobalShuffleOn = isGlobalShuffleOn
@@ -146,11 +140,9 @@ fun AlbumInfoSectionPreview() {
         isPlayingAlbum = false,
         isLikeLoading = false,
         isPlaylistEditLoading = false,
-        isDownloading = false,
         eventListener = { },
         isBuffering = false,
         isGlobalShuffleOn = true,
-        isAlbumDownloaded = true,
         isPlayLoading = false,
         artistClickListener = { }
     )

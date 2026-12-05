@@ -38,10 +38,8 @@ fun MainViewModel.observePlaylistManager() {
         playlistManager.currentItemState.collectLatest {
             it?.let { item ->
                 startMusicServiceIfNecessary()
-                // scrobble and save-after-playback are song features
                 if (item is SongUI) {
                     scrobble(item)
-                    downloadAfterPlayback(item)
                 }
             } ?: stopMusicService()
         }
@@ -50,17 +48,7 @@ fun MainViewModel.observePlaylistManager() {
     viewModelScope.launch {
         errorHandler.logMessageUserReadableState.collectLatest { logMessageState ->
             logMessageState.logMessage?.let { logMessage ->
-                // do not show errors in offline mode unless in cases specified above
-                val isOfflineModeEnabled = isOfflineModeEnabledUseCase()
-                if (!isOfflineModeEnabled) {
-                    state = state.copy(errorMessage = logMessage)
-                } else if (logMessage == weakContext.get()?.resources?.getString(R.string.logout_offline_warning)) {
-                    L(logMessage)
-
-                    state = state.copy(errorMessage = logMessage)
-                } else if (state.errorMessage.isNotBlank()) {
-                    state = state.copy(errorMessage = "")
-                }
+                state = state.copy(errorMessage = logMessage)
                 L(logMessage)
             }
         }

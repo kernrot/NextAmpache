@@ -31,7 +31,6 @@ data class AlbumDetailState (
     val songs: List<SongUI> = emptyList(),
     val recommendedArtists: List<Artist> = emptyList(),
     val isLoading: Boolean = false,
-    val isAlbumDownloaded: Boolean = false,
     val isLikeLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val searchQuery: String = "",

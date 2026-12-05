@@ -47,8 +47,6 @@ import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.presentation.navigation.Ampache2NavGraphs
 import luci.sixsixsix.powerampache2.presentation.screens.queue.QueueEvent
 import luci.sixsixsix.powerampache2.presentation.screens.queue.QueueViewModel
-import luci.sixsixsix.powerampache2.presentation.common.episodeitem.EpisodeItem
-import luci.sixsixsix.powerampache2.presentation.common.episodeitem.onEpisodeItemEvent
 import luci.sixsixsix.powerampache2.presentation.common.songitem.SongItem
 import luci.sixsixsix.powerampache2.presentation.common.songitem.SongItemEvent
 import luci.sixsixsix.powerampache2.presentation.common.songitem.SubtitleString
@@ -60,8 +58,6 @@ import luci.sixsixsix.powerampache2.presentation.dialogs.ShareDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.InfoDialogSong
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.ShowSongInfoDialogOpen
 import luci.sixsixsix.powerampache2.presentation.models.PlayableUI
-import luci.sixsixsix.powerampache2.presentation.models.PodcastEpisodeUI
-import luci.sixsixsix.powerampache2.presentation.models.withDownloadState
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainViewModel
@@ -79,7 +75,6 @@ fun SongDetailQueueScreenContent(
     // from the queue state the LazyColumn renders
     val queue = viewModel.queueFlow.collectAsState().value
     val currentItem by mainViewModel.currentItemStateFlow().collectAsState()
-    val downloadedEpisodeIds by mainViewModel.downloadedEpisodeIds.collectAsState()
     val scope = rememberCoroutineScope()
 
     var playlistsDialogOpen by remember { mutableStateOf(AddToPlaylistOrQueueDialogOpen(false)) }
@@ -111,21 +106,6 @@ fun SongDetailQueueScreenContent(
             },
             dialogTitle = stringResource(id = R.string.warning_song_remove_title),
             dialogText = "Remove ${songToRemove.title} from your queue?"
-        )
-    }
-
-    var showDeleteFromDownloadsDialog by remember { mutableStateOf<SongUI?>(null) }
-    showDeleteFromDownloadsDialog?.let { songToRemove ->
-        EraseConfirmDialog(
-            onDismissRequest = {
-                showDeleteFromDownloadsDialog = null
-            },
-            onConfirmation = {
-                showDeleteFromDownloadsDialog = null
-                mainViewModel.onEvent(MainEvent.OnDownloadedSongDelete(songToRemove))
-            },
-            dialogTitle = stringResource(id = R.string.warning_song_delete_downloaded_title),
-            dialogText = "Delete ${songToRemove.name} from downloads?"
         )
     }
 
@@ -162,22 +142,9 @@ fun SongDetailQueueScreenContent(
             items = queue,
             key = { _, item -> item.key.playerId }
         ) { _, queueItem ->
-            when (val item = if (queueItem is PodcastEpisodeUI) queueItem.withDownloadState(downloadedEpisodeIds) else queueItem) {
-                is PodcastEpisodeUI -> EpisodeItem(
-                    episode = item,
-                    isCurrent = item.key == currentItem?.key,
-                    isInQueue = true,
-                    onClick = { mainViewModel.onEvent(MainEvent.PlaySong(item)) },
-                    onEvent = { event ->
-                        mainViewModel.onEpisodeItemEvent(
-                            episode = item,
-                            event = event,
-                            onRemoveFromQueue = { showRemoveFromQueueDialog = item }
-                        )
-                    }
-                )
+            when (queueItem) {
                 is SongUI -> {
-                    val song = item
+                    val song = queueItem
                     SongItem(
                         song = song,
                         songItemEventListener = { event ->
@@ -188,9 +155,6 @@ fun SongDetailQueueScreenContent(
                                 SongItemEvent.SHOW_SONG_INFO ->
                                     showSongInfoDialog = ShowSongInfoDialogOpen(
                                         isOpen = true, song = song)
-                                SongItemEvent.DOWNLOAD_SONG -> mainViewModel.onEvent(MainEvent.OnDownloadSong(song))
-                                SongItemEvent.DELETE_DOWNLOADED_SONG ->
-                                    showDeleteFromDownloadsDialog = song
                                 SongItemEvent.GO_TO_ALBUM -> {
                                     Ampache2NavGraphs.navigateToAlbum(albumId = song.album.id)
                                     scope.launch {
@@ -206,8 +170,6 @@ fun SongDetailQueueScreenContent(
                                 SongItemEvent.ADD_SONG_TO_QUEUE -> mainViewModel.onEvent(MainEvent.OnAddSongToQueue(song))
                                 SongItemEvent.ADD_SONG_TO_PLAYLIST ->
                                     playlistsDialogOpen = AddToPlaylistOrQueueDialogOpen(true, listOf(song))
-                                SongItemEvent.EXPORT_DOWNLOADED_SONG ->
-                                    mainViewModel.onEvent(MainEvent.OnExportDownloadedSong(song))
                             }
                         },
                         subtitleString = SubtitleString.ARTIST,

@@ -30,6 +30,7 @@
 
     <application
         android:name=".PowerAmpache2Application"
+        android:appCategory="audio"
         android:allowBackup="true"
         android:installLocation="auto"
         android:largeHeap="false"
@@ -63,6 +64,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.CAR_LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <intent-filter
                 android:label="@string/intent_filter_ampache_deeplink">
                 <action android:name="android.intent.action.VIEW" />
@@ -88,6 +93,9 @@
         <service android:name=".player.SimpleMediaService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="true">
+            <meta-data
+                android:name="androidx.car.app.launchable"
+                android:value="true" />
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="android.media.browse.MediaBrowserService" />

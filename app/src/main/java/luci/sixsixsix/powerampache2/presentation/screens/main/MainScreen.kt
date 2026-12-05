@@ -22,10 +22,6 @@
 package luci.sixsixsix.powerampache2.presentation.screens.main
 
 import androidx.annotation.OptIn
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,18 +29,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.delay
-import luci.sixsixsix.powerampache2.common.Constants.LOGIN_SCREEN_TIMEOUT
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.LoggedInScreen
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.LoginScreen
-import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoadingScreenOfflineSwitch
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoadingShimmerScreen
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainViewModel
-import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsEvent
 import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsViewModel
 
 @OptIn(UnstableApi::class)
@@ -56,35 +47,19 @@ fun MainScreen(
     settingsViewModel: SettingsViewModel
 ) {
     val session by authViewModel.sessionStateFlow.collectAsState()
-    val user by authViewModel.userStateFlow.collectAsState()
-    val offlineModeState by settingsViewModel.offlineModeStateFlow.collectAsState()
-    var offlineModeSwitchVisible by remember { mutableStateOf(false) }
-    val shouldShowLoginScreen = !(session != null || offlineModeState)
+    val shouldShowLoginScreen = session == null
     var loginScreenVisible by remember { mutableStateOf(shouldShowLoginScreen) }
 
-    LaunchedEffect(offlineModeSwitchVisible) {
-        // wait 2 seconds before showing the switch
-        delay(LOGIN_SCREEN_TIMEOUT)
-        offlineModeSwitchVisible = user != null
-    }
-
     LaunchedEffect(shouldShowLoginScreen) {
-        // wait 2 seconds before showing the switch
         delay(500)
         // show login screen with a delay to allow time to the token to refresh
         loginScreenVisible = shouldShowLoginScreen
     }
 
-    if(authViewModel.state.isLoading && !offlineModeState) {
-        LoadingScreenWithOfflineSwitch(
-            offlineModeSwitchVisible = offlineModeSwitchVisible,
-            offlineModeState = offlineModeState
-        ) {
-            settingsViewModel.onEvent(SettingsEvent.OnOfflineToggle)
-        }
+    if (authViewModel.state.isLoading) {
+        LoadingShimmerScreen()
     } else {
-        offlineModeSwitchVisible = false
-        if (session != null || offlineModeState) {
+        if (session != null) {
             LoggedInScreen(mainViewModel, authViewModel, settingsViewModel)
             loginScreenVisible = false
         } else {
@@ -94,26 +69,3 @@ fun MainScreen(
         }
     }
 }
-
-/**
- * LOADING SCREEN WITH OFFLINE SWITCH
- */
-@Composable
-private fun LoadingScreenWithOfflineSwitch(
-    offlineModeSwitchVisible: Boolean,
-    offlineModeState: Boolean,
-    onSwitchToggle: (newValue: Boolean) -> Unit
-) = Box(
-        contentAlignment = Alignment.TopEnd
-    ) {
-        AnimatedVisibility(offlineModeSwitchVisible) {
-            LoadingScreenOfflineSwitch(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .wrapContentSize(),
-                offlineModeEnabled = offlineModeState,
-                onSwitchToggle = onSwitchToggle
-            )
-        }
-        LoadingShimmerScreen()
-    }

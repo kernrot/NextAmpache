@@ -38,7 +38,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.tooling.preview.Preview
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.domain.models.Album
-import luci.sixsixsix.powerampache2.presentation.common.ButtonDownload
 import luci.sixsixsix.powerampache2.presentation.common.ButtonWithLoadingIndicator
 import luci.sixsixsix.powerampache2.presentation.common.PlayButton
 import luci.sixsixsix.powerampache2.presentation.common.ShuffleToggleButton
@@ -48,9 +47,7 @@ fun AlbumInfoButtonsRow(
     // TODO: this is never used?
     album: Album,
     isPlayingAlbum: Boolean,
-    isAlbumDownloaded: Boolean,
     isPlaylistEditLoading: Boolean,
-    isDownloading: Boolean,
     isPlayLoading: Boolean,
     isBuffering: Boolean,
     isGlobalShuffleOn: Boolean,
@@ -72,13 +69,6 @@ fun AlbumInfoButtonsRow(
         ) {
             eventListener(AlbumInfoViewEvents.ADD_ALBUM_TO_PLAYLIST)
         }
-
-        ButtonDownload(
-            isDownloaded = isAlbumDownloaded,
-            isDownloading = isDownloading,
-            onStartDownloadClick = { eventListener(AlbumInfoViewEvents.DOWNLOAD_ALBUM) },
-            onStopDownloadClick = { eventListener(AlbumInfoViewEvents.STOP_DOWNLOAD_ALBUM) }
-        )
 
         PlayButton(
             isPlayLoading = isPlayLoading,
@@ -111,8 +101,6 @@ fun AlbumInfoButtonsRowPreview() {
     AlbumInfoButtonsRow(
         Album.mock(),
         isPlayingAlbum = true,
-        false,
-        isDownloading = false,
         isGlobalShuffleOn = true,
         isPlayLoading = true,
         isBuffering = false,

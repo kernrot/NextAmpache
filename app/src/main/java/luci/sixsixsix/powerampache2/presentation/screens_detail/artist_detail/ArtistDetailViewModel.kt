@@ -48,9 +48,7 @@ import luci.sixsixsix.powerampache2.domain.usecase.artists.SongsFromArtistUseCas
 import luci.sixsixsix.powerampache2.domain.usecase.plugin.ArtistDataFromPluginUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.plugin.IsInfoPluginInstalled
 import luci.sixsixsix.powerampache2.domain.usecase.settings.LocalSettingsFlowUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.OfflineModeFlowUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.ToggleGlobalShuffleUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.IsSongAvailableOfflineUseCase
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import javax.inject.Inject
 import kotlin.math.abs
@@ -61,17 +59,14 @@ class ArtistDetailViewModel @Inject constructor(
     private val albumsFromArtistUseCase: AlbumsFromArtistUseCase,
     private val likeArtistUseCase: LikeArtistUseCase,
     settingsFlow: LocalSettingsFlowUseCase,
-    val offlineModeFlowUseCase: OfflineModeFlowUseCase,
     songsFromArtistUseCase: SongsFromArtistUseCase,
     private val artistUseCase: ArtistUseCase,
     private val toggleGlobalShuffle: ToggleGlobalShuffleUseCase,
     private val isInfoPluginInstalled: IsInfoPluginInstalled,
     private val artistDataFromPluginUseCase: ArtistDataFromPluginUseCase,
     private val errorHandler: ErrorHandler,
-    private val isSongAvailableOfflineUseCase: IsSongAvailableOfflineUseCase,
 ) : ViewModel(), FetchArtistSongsHandler by FetchArtistSongsHandlerImpl(
     songsFromArtistUseCase,
-    isSongAvailableOfflineUseCase,
 ) {
 
     var state by mutableStateOf(ArtistDetailState())
@@ -156,7 +151,7 @@ class ArtistDetailViewModel @Inject constructor(
     ) = viewModelScope.launch {
         getSongsFromArtist(
             artistId = artistId, fetchRemote = fetchRemote,
-            isOfflineMode = offlineModeFlowUseCase().first(),
+            isOfflineMode = false,
             songsCallback = songsCallback,
             loadingCallback = { state = state.copy(isLoading = it) },
             errorCallback = { state = state.copy(isLoading = false) }

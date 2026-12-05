@@ -20,7 +20,4 @@ class SongsDbDataSourceImpl @Inject constructor(
 
     override suspend fun getAllSongs(): List<Song> =
         dao.getAllSongs().map { it.toSong() }
-
-    override suspend fun getOfflineSongs(): List<Song> =
-        dao.getOfflineSongs().map { it.toSong() }
 }

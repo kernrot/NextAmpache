@@ -60,8 +60,6 @@ import luci.sixsixsix.powerampache2.domain.usecase.artists.RecommendedArtistsFlo
 import luci.sixsixsix.powerampache2.domain.usecase.artists.SongsFromArtistUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.playlists.PlaylistsFlow
 import luci.sixsixsix.powerampache2.domain.usecase.playlists.PlaylistsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.OfflineModeFlowUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.IsSongAvailableOfflineUseCase
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import javax.inject.Inject
 
@@ -73,12 +71,9 @@ class HomeScreenViewModel @Inject constructor(
     playlistsFlow: PlaylistsFlow,
     recommendedArtistsFlow: RecommendedArtistsFlow,
     recommendedAlbumsFlow: RecommendedAlbumsFlow,
-    offlineModeFlowUseCase: OfflineModeFlowUseCase,
     songsFromArtistUseCase: SongsFromArtistUseCase,
-    isSongAvailableOfflineUseCase: IsSongAvailableOfflineUseCase,
 ) : ViewModel(), FetchArtistSongsHandler by FetchArtistSongsHandlerImpl(
         songsFromArtistUseCase,
-        isSongAvailableOfflineUseCase,
     ) {
 
     var state by mutableStateOf(HomeScreenState())
@@ -104,9 +99,6 @@ class HomeScreenViewModel @Inject constructor(
     private val offsetFrequent = (0..2).random()
     private val offsetNewest = (0..2).random()
     private val offsetRandom = (0..2).random()
-
-    val offlineModeStateFlow = offlineModeFlowUseCase().distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
     val artistsRecommendedFlow: StateFlow<List<AmpacheModel>> =
         recommendedArtistsFlow().map { artists ->
@@ -146,12 +138,6 @@ class HomeScreenViewModel @Inject constructor(
             val recentAlbums = mutableListOf<AmpacheModel>()
             recentAlbums.addAll(albumsDb)
             AmpacheModel.appendToList(albumsNetwork.toMutableList(), mainList = recentAlbums)
-
-            if (offlineModeStateFlow.value) {
-                replaceWithRandomIfEmpty(recentAlbums, fetchRemote = true) {
-                    recentAlbums.addAll(it)
-                }
-            }
             injectArtists(recentAlbums, offsetRecent)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), listOf<AmpacheModel>())
 
@@ -160,12 +146,6 @@ class HomeScreenViewModel @Inject constructor(
             val frequentAlbums = mutableListOf<AmpacheModel>()
             frequentAlbums.addAll(albumsDb)
             AmpacheModel.appendToList(albumsNetwork.toMutableList(), mainList = frequentAlbums)
-
-            if (offlineModeStateFlow.value) {
-                replaceWithRandomIfEmpty(frequentAlbums, fetchRemote = true) {
-                    frequentAlbums.addAll(it)
-                }
-            }
             mergeFrequentItems(frequentAlbums)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), listOf<AmpacheModel>())
 
@@ -187,12 +167,7 @@ class HomeScreenViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), listOf<Album>())
 
     init {
-        viewModelScope.launch {
-            // playlists can change or be edited, make sure to always listen to the latest version
-            offlineModeStateFlow.collectLatest {
-                fetchAllAsync()
-            }
-        }
+        fetchAllAsync()
     }
 
     private fun cancelJobs() {
@@ -280,10 +255,8 @@ class HomeScreenViewModel @Inject constructor(
                     }
                     is Resource.Error -> {
                         state = state.copy(isRecentAlbumsLoading = false, isLoading = false)
-                        if (!offlineModeStateFlow.value) {
-                            replaceWithRandomIfEmpty(recentNetwork.value) {
-                                _recentNetwork.value = it
-                            }
+                        replaceWithRandomIfEmpty(recentNetwork.value) {
+                            _recentNetwork.value = it
                         }
                         L("ERROR HomeScreenViewModel.getRecent ${result.exception}")
                     }
@@ -517,7 +490,7 @@ class HomeScreenViewModel @Inject constructor(
             getSongsFromArtist(
                 artistId = artist.id,
                 fetchRemote = fetchRemote,
-                isOfflineMode = offlineModeStateFlow.value,
+                isOfflineMode = false,
                 songsCallback = songsCallback,
                 loadingCallback = { state = state.copy(currentArtistPlayLoading = if (it) artist else null) },
                 errorCallback = { state = state.copy(currentArtistPlayLoading = null) }

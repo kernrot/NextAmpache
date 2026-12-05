@@ -12,31 +12,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import luci.sixsixsix.mrlog.L
 import luci.sixsixsix.powerampache2.common.Resource
-import luci.sixsixsix.powerampache2.domain.usecase.settings.OfflineModeFlowUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.songs.GetSongsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.IsSongAvailableOfflineUseCase
 import luci.sixsixsix.powerampache2.presentation.models.toSongUI
 import javax.inject.Inject
 
 @HiltViewModel
 class SongsViewModel @Inject constructor(
-    private val isSongAvailableOfflineUseCase: IsSongAvailableOfflineUseCase,
     private val getSongsUseCase: GetSongsUseCase,
-    offlineModeFlow: OfflineModeFlowUseCase
 ) : ViewModel() {
     var state by mutableStateOf(SongsState())
-
-    val offlineModeStateFlow = offlineModeFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
     init {
         L("SongsListScreen")
         getSongs()
-        viewModelScope.launch {
-            offlineModeStateFlow.collectLatest {
-                getSongs()
-            }
-        }
     }
 
     fun onEvent(event: SongsEvent) {
@@ -76,9 +64,7 @@ class SongsViewModel @Inject constructor(
                     when(result) {
                         is Resource.Success -> {
                             result.data?.let { songs ->
-                                state = state.copy(songs = songs.toSongUI {
-                                    isSongAvailableOfflineUseCase(it)
-                                })
+                                state = state.copy(songs = songs.toSongUI { false })
                                 L("viewmodel.getSongs SONGS size at the end",
                                     state.songs.size)
                             }

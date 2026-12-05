@@ -184,21 +184,6 @@ fun PlaylistDetailScreen(
         }
     }
 
-    var showDeleteFromDownloadsDialog by remember { mutableStateOf<SongUI?>(null) }
-    showDeleteFromDownloadsDialog?.let { songToRemove ->
-        EraseConfirmDialog(
-            onDismissRequest = {
-                showDeleteFromDownloadsDialog = null
-            },
-            onConfirmation = {
-                showDeleteFromDownloadsDialog = null
-                mainViewModel.onEvent(MainEvent.OnDownloadedSongDelete(songToRemove))
-            },
-            dialogTitle = stringResource(id = R.string.warning_song_delete_downloaded_title),
-            dialogText = "Delete ${songToRemove.name} from downloads?"
-        )
-    }
-
     var showSongInfoDialog by remember { mutableStateOf(ShowSongInfoDialogOpen(false)) }
     if (showSongInfoDialog.isOpen) {
         showSongInfoDialog.song?.let { songToShow ->
@@ -318,7 +303,6 @@ fun PlaylistDetailScreen(
                         isBuffering = mainViewModel.isBuffering,
                         isLikeAvailable = !state.isGeneratedOrSmartPlaylist,
                         isLikeLoading = state.isLikeLoading ,
-                        isDownloading = mainViewModel.state.isDownloading,
                         isGlobalShuffleOn = state.isGlobalShuffleOn,
                         isPlayLoading = mainViewModel.isPlayLoading(),
                         enabled = state.songs.isNotEmpty(),
@@ -353,26 +337,9 @@ fun PlaylistDetailScreen(
                                 PlaylistInfoViewEvents.SHARE_PLAYLIST ->
                                     viewModel.onEvent(PlaylistDetailEvent.OnSharePlaylist)
 
-                                PlaylistInfoViewEvents.DOWNLOAD_PLAYLIST -> if (!state.isLoading) {
-
-                                    // if in edit mode, only download selected songs
-                                    val songs = if (isEditMode.not()) {
-                                        viewModel.state.getSongList()
-                                    } else {
-                                        viewModel.editState.selectedSongs
-                                    }
-
-                                    mainViewModel.onEvent(MainEvent.OnDownloadSongs(songs))
-                                } else {
-                                    viewModel.onEvent(PlaylistDetailEvent.OnPlaylistNotReadyDownload)
-                                }
-
                                 PlaylistInfoViewEvents.SHUFFLE_PLAY_PLAYLIST -> {
                                     viewModel.onEvent(PlaylistDetailEvent.OnShufflePlaylistToggle)
                                 }
-
-                                PlaylistInfoViewEvents.STOP_DOWNLOAD_PLAYLIST ->
-                                    mainViewModel.onEvent(MainEvent.OnStopDownloadSongs)
 
                                 PlaylistInfoViewEvents.ADD_PLAYLIST_TO_PLAYLIST ->
                                     playlistsDialogOpen = AddToPlaylistOrQueueDialogOpen(
@@ -412,12 +379,6 @@ fun PlaylistDetailScreen(
                                             SongItemEvent.SHOW_SONG_INFO ->
                                                 showSongInfoDialog = ShowSongInfoDialogOpen(
                                                     isOpen = true, song = song)
-                                            SongItemEvent.DOWNLOAD_SONG ->
-                                                mainViewModel.onEvent(MainEvent.OnDownloadSong(song))
-                                            SongItemEvent.DELETE_DOWNLOADED_SONG ->
-                                                showDeleteFromDownloadsDialog = song
-                                            SongItemEvent.EXPORT_DOWNLOADED_SONG ->
-                                                mainViewModel.onEvent(MainEvent.OnExportDownloadedSong(song))
                                             SongItemEvent.GO_TO_ALBUM ->
                                                 navigator.navigate(AlbumDetailScreenDestination(
                                                     albumId = song.album.id,

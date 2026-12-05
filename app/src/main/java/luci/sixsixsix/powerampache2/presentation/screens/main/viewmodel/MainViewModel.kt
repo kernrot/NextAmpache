@@ -56,29 +56,22 @@ import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.shareLink
 import luci.sixsixsix.powerampache2.common.toPlayerMediaItem
 import luci.sixsixsix.powerampache2.domain.MusicRepository
-import luci.sixsixsix.powerampache2.domain.PodcastRepository
 import luci.sixsixsix.powerampache2.domain.SongsRepository
 import luci.sixsixsix.powerampache2.domain.common.Constants
 import luci.sixsixsix.powerampache2.domain.common.WeakContext
 import luci.sixsixsix.powerampache2.domain.errors.ErrorHandler
-import luci.sixsixsix.powerampache2.presentation.models.isFavourite
-import luci.sixsixsix.powerampache2.domain.usecase.DownloadSongUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.SessionFlowUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.plugin.IsChromecastPluginInstalled
 import luci.sixsixsix.powerampache2.domain.usecase.plugin.SendQueueToChromecastUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.GetLocalSettingsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.IsOfflineModeEnabledUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.OfflineModeFlowUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.ToggleOfflineModeUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.IsSongAvailableOfflineUseCase
 import luci.sixsixsix.powerampache2.domain.utils.ShareManager
-import luci.sixsixsix.powerampache2.player.EpisodeResumeTracker
 import luci.sixsixsix.powerampache2.player.MusicController
 import luci.sixsixsix.powerampache2.player.MusicPlaylistManager
 import luci.sixsixsix.powerampache2.player.PlayableUriResolver
 import luci.sixsixsix.powerampache2.player.PlayerEvent
 import luci.sixsixsix.powerampache2.player.RepeatMode
 import luci.sixsixsix.powerampache2.player.SimpleMediaServiceHandler
+import luci.sixsixsix.powerampache2.player.VoiceSearchPlaybackResolver
 import luci.sixsixsix.powerampache2.presentation.models.PlayableUI
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.models.toSong
@@ -93,20 +86,14 @@ class MainViewModel @Inject constructor(
     application: Application,
     val weakContext: WeakContext,
     val playlistManager: MusicPlaylistManager,
-    val downloadSongUseCase: DownloadSongUseCase,
     val localSettingsUseCase: GetLocalSettingsUseCase,
-    val isOfflineModeEnabledUseCase: IsOfflineModeEnabledUseCase,
-    val toggleOfflineMode: ToggleOfflineModeUseCase,
-    val offlineModeFlowUseCase: OfflineModeFlowUseCase,
     val sessionFlowUseCase: SessionFlowUseCase,
-    val isSongAvailableOfflineUseCase: IsSongAvailableOfflineUseCase,
     val isChromecastPluginInstalled: IsChromecastPluginInstalled,
     val sendQueueToChromecastUseCase: SendQueueToChromecastUseCase,
     val musicRepository: MusicRepository,
     val songsRepository: SongsRepository,
-    val podcastRepository: PodcastRepository,
     val playableUriResolver: PlayableUriResolver,
-    val episodeResumeTracker: EpisodeResumeTracker,
+    val voiceSearchPlaybackResolver: VoiceSearchPlaybackResolver,
     val simpleMediaServiceHandler: SimpleMediaServiceHandler,
     val shareManager: ShareManager,
     val errorHandler: ErrorHandler,
@@ -137,10 +124,7 @@ class MainViewModel @Inject constructor(
     private var playLoadingJob: Job? = null
     var searchJob: Job? = null
     private var scrobbleJob: Job? = null
-    private var downloadAfterPlaybackJob: Job? = null
     private var deepLinkJob: Job? = null
-
-    var emittedDownloads by savedStateHandle.saveable { mutableStateOf(listOf<String>()) }
 
     // TODO: there is no queue to restore! because the queue is in MusicPlaylistManager
     var restoredSong: PlayableUI? = null
@@ -154,18 +138,11 @@ class MainViewModel @Inject constructor(
         observePlaylistManager()
         observePlayerEvents()
         observeSession()
-        observeDownloads(application)
     }
 
     private val currentSongState: StateFlow<SongUI?> = playlistManager.currentItemState
         .map { it as? SongUI }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    /** ids of the downloaded episodes, the queue and the player screen read the download state from it */
-    val downloadedEpisodeIds: StateFlow<Set<String>> = podcastRepository.downloadedEpisodesFlow
-        .map { list -> list.mapTo(HashSet()) { it.id } }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, setOf())
 
     fun currentQueue() = playlistManager.currentQueueState
     fun currentItemStateFlow() = playlistManager.currentItemState
@@ -210,9 +187,7 @@ class MainViewModel @Inject constructor(
         songsRepository.getSongsForQuickPlay().collect { result ->
             when (result) {
                 is Resource.Success -> {
-                    result.data?.toSongUI {
-                        isSongAvailableOfflineUseCase(it)
-                    }?.let { songs ->
+                    result.data?.toSongUI { false }?.let { songs ->
                         if (songs.isNotEmpty()) {
                             addSongsToQueueAndPlay(songs[0], songs)
                         }
@@ -284,16 +259,12 @@ class MainViewModel @Inject constructor(
         shareManager.fetchDeepLinkedSong(id, title, artist,
             songCallback = {
                 onEvent(MainEvent.PlaySongAddToQueueTop(
-                    song = it.toSongUI(
-                        isSongAvailableOfflineUseCase(it)
-                    ),
+                    song = it.toSongUI(false),
                     songList = currentQueue().value)
                 )},
             songsCallback = {
                 onEvent(MainEvent.AddSongsToQueueAndPlayShuffled(
-                    songList = it.toSongUI { song ->
-                        isSongAvailableOfflineUseCase(song)
-                    }
+                    songList = it.toSongUI { false }
                 ))},
             errorCallback = {
                 weakContext.get()?.let { context ->
@@ -307,82 +278,25 @@ class MainViewModel @Inject constructor(
         )
     }
 
-    fun downloadSong(song: SongUI) = viewModelScope.launch {
-        songsRepository.downloadSong(song.toSong()).collect { result ->
-            when (result) {
-                is Resource.Success -> {
-                    result.data?.let {
-                        // song download started successfully
-                    }
-                }
-
-                is Resource.Error -> state = state.copy(isDownloading = false)
-                is Resource.Loading -> state = state.copy(isDownloading = result.isLoading)
-            }
-        }
-    }
-
-    fun downloadSongs(songs: List<SongUI>) {
-        viewModelScope.launch { songsRepository.downloadSongs(songs.toSong()) }
-    }
-
-    fun deleteDownloadedSong(song: SongUI) = viewModelScope.launch {
-        songsRepository.deleteDownloadedSong(song.toSong()).collect { result ->
-            when (result) {
-                is Resource.Success -> {
-                    result.data?.let {
-                        // song deleted
-                        errorHandler.updateUserMessage(weakContext.get()?.getString(R.string.downloaded_delete_snackbar_song, song.name))
-                    }
-                }
-                is Resource.Error ->
-                    errorHandler.updateUserMessage(weakContext.get()?.getString(R.string.downloaded_delete_snackbar_song_error, song.name))
-                is Resource.Loading -> {}
-            }
-        }
-    }
-
-    fun deleteDownloadedSongs(songs: List<SongUI>) = viewModelScope.launch {
-        var count = 0
-        songs.forEach { song ->
-            songsRepository.deleteDownloadedSong(song.toSong()).collect { result ->
-                when (result) {
-                    is Resource.Success -> {
-                        result.data?.let { ++count }
-                    }
-                    is Resource.Error ->
-                        errorHandler.updateUserMessage(weakContext.get()?.getString(R.string.downloaded_delete_snackbar_song_error, song.name))
-                    is Resource.Loading -> {}
-                }
-            }
-        }
-        errorHandler.updateUserMessage(weakContext.get()?.getString(R.string.downloaded_delete_snackbar_songs, count))
-    }
-
     fun logout() {
         viewModelScope.launch {
-            if (isOfflineModeEnabledUseCase()) {
-                L(" isOfflineModeEnabled")
-                errorHandler.updateUserMessage(weakContext.get()?.resources?.getString(R.string.logout_offline_warning))
-            } else {
-                L(" Logout")
-                playlistManager.reset()
-                errorHandler.resetMessages()
-                simpleMediaServiceHandler.onPlayerEvent(PlayerEvent.Stop)
-                stopMusicService()
-                musicRepository.logout().collect { result ->
-                    when (result) {
-                        is Resource.Success -> {
-                            result.data?.let { auth ->
-                                L(auth)
-                            }
+            L(" Logout")
+            playlistManager.reset()
+            errorHandler.resetMessages()
+            simpleMediaServiceHandler.onPlayerEvent(PlayerEvent.Stop)
+            stopMusicService()
+            musicRepository.logout().collect { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        result.data?.let { auth ->
+                            L(auth)
                         }
-
-                        is Resource.Error ->
-                            L.e("MainViewModel", result.exception)
-
-                        is Resource.Loading -> {}
                     }
+
+                    is Resource.Error ->
+                        L.e("MainViewModel", result.exception)
+
+                    is Resource.Loading -> {}
                 }
             }
         }
@@ -449,22 +363,6 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun downloadAfterPlayback(song: SongUI) {
-        // do not cancel, let the previous finish download // downloadAfterPlaybackJob?.cancel()
-        downloadAfterPlaybackJob = viewModelScope.launch {
-            // start downloading half way
-            delay((song.time.toLong() * 1000L) / 2) // add song to history after 30s
-
-            localSettingsUseCase().let { settings ->
-                if (settings.saveSongAfterPlayback) {
-                    if (!settings.saveFavouriteSongAfterPlayback || song.isFavourite()) {
-                        downloadSongUseCase(song.mediaId)
-                    }
-                }
-            }
-        }
-    }
-
     fun chromecastPluginInstalled() = isChromecastPluginInstalled()
 
     /**
@@ -491,7 +389,6 @@ class MainViewModel @Inject constructor(
         isBuffering = false
         state = state.copy(
             isFabLoading = false,
-            isDownloading = false,
             isLikeLoading = false,
             isPlayLoading = false
         )

@@ -47,10 +47,7 @@ interface SharedPreferencesManager {
     var sleepTimerEndTimestamp: Long
     var sleepTimerWaitSongEnd: Boolean
 
-    var customDownloadRootUri: Uri?
-
     fun shouldShowIntroDialog(newContent: String ): Boolean
     fun resetBufferDefaults()
     fun resetSleepTimer()
-    fun resetCustomDownloadRootUri()
 }

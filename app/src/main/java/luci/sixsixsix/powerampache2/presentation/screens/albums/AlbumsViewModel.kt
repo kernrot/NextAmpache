@@ -39,30 +39,19 @@ import luci.sixsixsix.powerampache2.domain.common.Constants.REQUEST_LIMIT_ALBUMS
 import luci.sixsixsix.powerampache2.domain.models.AlbumSortOrder
 import luci.sixsixsix.powerampache2.domain.models.SortOrder
 import luci.sixsixsix.powerampache2.domain.usecase.albums.AlbumsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.OfflineModeFlowUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class AlbumsViewModel @Inject constructor(
-    private val albumsUseCase: AlbumsUseCase,
-    offlineModeFlowUseCase: OfflineModeFlowUseCase
+    private val albumsUseCase: AlbumsUseCase
 ) : ViewModel() {
     private var fetchMoreJob: Job? = null
     private var fetchJob: Job? = null
     var state by mutableStateOf(AlbumsState())
     private var isEndOfDataList: Boolean = false
 
-    val offlineModeStateFlow = offlineModeFlowUseCase()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
-
     init {
-        viewModelScope.launch {
-            // playlists can change or be edited, make sure to always listen to the latest version
-            offlineModeStateFlow.collectLatest { isOfflineMode ->
-                fetchJob?.cancel()
-                fetchJob = getAlbums()
-            }
-        }
+        fetchJob = getAlbums()
     }
 
     fun onEvent(event: AlbumsEvent) {

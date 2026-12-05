@@ -32,9 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Audiotrack
-import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.OfflinePin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,8 +58,6 @@ import luci.sixsixsix.powerampache2.presentation.common.LikeButton
 
 enum class SongDetailButtonEvents {
     FAVOURITE_SONG,
-    DOWNLOAD_SONG,
-    DELETE_DOWNLOADED_SONG,
     GO_TO_ALBUM,
     GO_TO_ARTIST,
     SHOW_INFO
@@ -71,7 +67,6 @@ enum class SongDetailButtonEvents {
 fun SongDetailButtonRow(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    isOffline: Boolean,
     isFavourite: Boolean = false,
     isLikeLoading: Boolean = false,
     eventListener: (albumInfoViewEvents: SongDetailButtonEvents) -> Unit
@@ -81,8 +76,7 @@ fun SongDetailButtonRow(
     val isAutomotive = context.isAutomotive
     val isLargeDisplay = isAutomotive || configuration.screenWidthDp >= 800
 
-    val showDownloadBtn = !isAutomotive || isOffline
-    val totalButtons = if (showDownloadBtn) 5 else 4
+    val totalButtons = 4
     val screenW = configuration.screenWidthDp.toFloat()
     val btnModifier = Modifier.width((screenW / totalButtons).dp)
 
@@ -153,24 +147,6 @@ fun SongDetailButtonRow(
         ) {
             eventListener(SongDetailButtonEvents.GO_TO_ARTIST)
         }
-
-        // 5. Download (if mobile/offline)
-        if (showDownloadBtn) {
-            PlayerButton(
-                text = R.string.player_buttonText_download,
-                icon = if (isOffline) Icons.Outlined.OfflinePin else Icons.Outlined.DownloadForOffline,
-                tint = tint,
-                iconSize = iconSize,
-                fontSize = fontSize,
-                modifier = btnModifier
-            ) {
-                if (isOffline) {
-                    eventListener(SongDetailButtonEvents.DELETE_DOWNLOADED_SONG)
-                } else {
-                    eventListener(SongDetailButtonEvents.DOWNLOAD_SONG)
-                }
-            }
-        }
     }
 }
 
@@ -212,7 +188,6 @@ fun PlayerButton(
 @Preview(widthDp = 400, heightDp = 200)
 fun PreviewSongDetailButtonRow() {
     SongDetailButtonRow(
-        modifier = Modifier.fillMaxWidth(),
-        isOffline = false
+        modifier = Modifier.fillMaxWidth()
     ) { }
 }

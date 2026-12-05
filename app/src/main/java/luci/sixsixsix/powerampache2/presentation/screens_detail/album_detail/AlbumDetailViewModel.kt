@@ -56,12 +56,8 @@ import luci.sixsixsix.powerampache2.domain.usecase.artists.RecommendedArtistsUse
 import luci.sixsixsix.powerampache2.domain.usecase.plugin.AlbumDataFromPluginUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.plugin.IsInfoPluginInstalled
 import luci.sixsixsix.powerampache2.domain.usecase.settings.LocalSettingsFlowUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.OfflineModeFlowUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.ToggleGlobalShuffleUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.IsSongAvailableOfflineUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.OfflineSongsFlow
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
-import luci.sixsixsix.powerampache2.presentation.models.isAvailableOffline
 import luci.sixsixsix.powerampache2.presentation.models.toSongUI
 import javax.inject.Inject
 
@@ -71,9 +67,7 @@ class AlbumDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle, // a way to get access to navigation arguments
     // in the view model directly without passing them from the UI or the previous view model, we
     // need this because we're passing the symbol around
-    offlineModeFlowUseCase: OfflineModeFlowUseCase,
     localSettingsFlowUseCase: LocalSettingsFlowUseCase,
-    private val isSongAvailableOfflineUseCase: IsSongAvailableOfflineUseCase,
     private val toggleGlobalShuffleUseCase: ToggleGlobalShuffleUseCase,
     private val recommendedArtistsUseCase: RecommendedArtistsUseCase,
     private val isInfoPluginInstalled: IsInfoPluginInstalled,
@@ -81,13 +75,9 @@ class AlbumDetailViewModel @Inject constructor(
     private val albumFromIdUseCase: AlbumFromIdUseCase,
     private val songsRepository: SongsRepository,
     private val albumsRepository: AlbumsRepository,
-    private val errorHandler: ErrorHandler,
-    private val offlineSongsFlow: OfflineSongsFlow
+    private val errorHandler: ErrorHandler
 ) : ViewModel() {
     var state by mutableStateOf(AlbumDetailState())
-
-    val offlineModeStateFlow = offlineModeFlowUseCase()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     val globalShuffleStateFlow = localSettingsFlowUseCase()
         .map { it.isGlobalShuffleEnabled }
@@ -106,41 +96,6 @@ class AlbumDetailViewModel @Inject constructor(
     val infoPluginArtistStateFlow = albumStateFlow.map { album ->
         getAlbumInfoFromPlugin(album)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
-
-    init {
-//        viewModelScope.launch {
-//            playlistManager.downloadedSongFlow.collectLatest { song ->
-//                if(song != null) {
-//                    L("RefreshFromCache")
-//                    // if song belongs to this album, refresh
-//                    if (state.songs.map { it.song }.map { it.mediaId }.contains(song.mediaId)) {
-//                        refreshFromCache()
-//                    }
-//                }
-//            }
-//        }
-
-        viewModelScope.launch {
-            // why drop(1)? OfflineSongsFlow is a state flow, meaning it has an initial value,
-            // we're only interested in changes post loading, in particular downloads and delete.
-            offlineSongsFlow()//.map { songs -> songs.map { it.id }.toHashSet() }
-                .drop(1)
-                .map { songs -> albumStateFlow.value.id to songs}
-                .filter { (albumId, _) -> albumId.isNotBlank() }
-                .map { (albumId, songs) ->
-                    // only get songs that belong to the album. Add the ids to a hashset for quick
-                    // comparison for distinctUntilChanged.
-                    songs.filter { it.album.id == albumId }.map { it.id }.toHashSet()
-                }
-                .distinctUntilChanged()
-                //.filter { it.isNotEmpty() }
-                .debounce(300) // avoids rapid-fire refreshes during quick changes in offline songs.
-                .collectLatest { ids ->
-                    L("aaaa RefreshFromCache ${ids.size}")
-                    refreshFromCache()
-            }
-        }
-    }
 
     fun onEvent(event: AlbumDetailEvent) {
         when (event) {
@@ -206,13 +161,6 @@ class AlbumDetailViewModel @Inject constructor(
             }
     }
 
-    private fun isAlbumDownloaded(songs: List<SongUI>): Boolean {
-        songs.forEach {
-            if (!it.isAvailableOffline()) return false
-        }
-        return true
-    }
-
     private fun getSongsFromAlbum(albumId: String, fetchRemote: Boolean = true) {
         viewModelScope.launch {
             songsRepository
@@ -221,12 +169,9 @@ class AlbumDetailViewModel @Inject constructor(
                     when (result) {
                         is Resource.Success -> {
                             result.data?.let { songs ->
-                                val songUIList = songs.toSongUI {
-                                    isSongAvailableOfflineUseCase(it)
-                                }
+                                val songUIList = songs.toSongUI { false }
                                 state = state.copy(
-                                    songs = songUIList,
-                                    isAlbumDownloaded = isAlbumDownloaded(songUIList)
+                                    songs = songUIList
                                 )
                                 L("AlbumDetailViewModel.getSongsFromAlbum size", result.data?.size, "network", result.networkData?.size)
                             }

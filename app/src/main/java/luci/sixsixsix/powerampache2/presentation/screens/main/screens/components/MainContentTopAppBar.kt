@@ -71,8 +71,6 @@ fun MainContentTopAppBar(
     searchVisibility: MutableState<Boolean>,
     title: String,
     modifier: Modifier = Modifier,
-    isOfflineMode: Boolean,
-    showOfflineSwitch: Boolean,
     isQueueEmpty: Boolean,
     isNotificationQueueEmpty: Boolean,
     isFabLoading: Boolean,
@@ -83,7 +81,6 @@ fun MainContentTopAppBar(
     onGenreScreenBackClick: () -> Unit,
     onMagicPlayClick: () -> Unit,
     onPlayAllClick: () -> Unit,
-    onOfflineModeSwitch: () -> Unit,
     onNavigationIconClick: (MainContentTopAppBarEvent) -> Unit
 ) {
     // val interactionSource = remember { MutableInteractionSource() }
@@ -97,47 +94,22 @@ fun MainContentTopAppBar(
     TopAppBar(
         modifier = modifier,
         title = {
-            if (!showOfflineSwitch || !isOfflineMode) {
-                Row(
-                    horizontalArrangement = Arrangement.Start,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if(isGenreSubScreen) {
-                        CircleBackButton(
-                            background = Color.Transparent,
-                            onClick =  onGenreScreenBackClick)
-                    }
-                    AnimatedVisibility(visibleState = transitionState) {
-                        Text(
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .basicMarquee(),
-                            text = title,
-                            maxLines = 1
-                        )
-                    }
+            Row(
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if(isGenreSubScreen) {
+                    CircleBackButton(
+                        background = Color.Transparent,
+                        onClick =  onGenreScreenBackClick)
                 }
-            }
-            AnimatedVisibility(visible = (isOfflineMode && showOfflineSwitch)) {
-                Row(
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp)
-                        .wrapContentSize(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                AnimatedVisibility(visibleState = transitionState) {
                     Text(
-                        text = stringResource(id = R.string.offlineMode_switch_title),
-                        fontSize = 14.sp
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Switch(
-                        modifier = Modifier.padding(start = 4.dp),
-                        checked = true,
-                        onCheckedChange = {
-                            onOfflineModeSwitch()
-                        },
-                        enabled = true
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .basicMarquee(),
+                        text = title,
+                        maxLines = 1
                     )
                 }
             }
@@ -188,16 +160,6 @@ fun MainContentTopAppBar(
                 }
             }
 
-            IconButton(
-                onClick = {
-                    searchVisibility.value = !searchVisibility.value
-                }) {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = "Search"
-                )
-            }
-
             AnimatedVisibility(showAddToPlaylistBtn) {
                 IconButton(
                     onClick = {
@@ -206,38 +168,6 @@ fun MainContentTopAppBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
                         contentDescription = "add all songs in queue to playlist"
-                    )
-                }
-            }
-
-            AnimatedVisibility(!isQueueEmpty) {
-                IconButton(
-                    onClick = {
-                        onNavigationIconClick(MainContentTopAppBarEvent.OnPlaylistIconClick)
-                    }) {
-                    Icon(
-                        imageVector = Icons.Default.QueueMusic,
-                        contentDescription = stringResource(id = R.string.queue)
-                    )
-                }
-            }
-
-            AnimatedVisibility(!floatingActionVisible) {
-                if (isFabLoading) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier
-                            .size(46.dp)
-                            .padding(6.dp))
-                } else {
-                    Icon(modifier = Modifier
-                        .size(46.dp)
-                        .padding(horizontal = 6.dp)
-                        .clickable {
-                            onMagicPlayClick()
-                        },
-                        painter = painterResource(id = R.drawable.ic_play_speaker),
-                        contentDescription = "Spin It!"
                     )
                 }
             }

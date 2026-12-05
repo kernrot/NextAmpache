@@ -102,7 +102,6 @@ fun SearchResultsScreen(
                 },
                 onConfirmation = {
                     showDeleteFromDownloadsDialog = ShowEraseConfirmDialog(false, null)
-                    mainViewModel.onEvent(MainEvent.OnDownloadedSongDelete(songToRemove))
                 },
                 dialogTitle = stringResource(id = R.string.warning_song_delete_downloaded_title),
                 dialogText = "Delete ${songToRemove.name} from downloads?"

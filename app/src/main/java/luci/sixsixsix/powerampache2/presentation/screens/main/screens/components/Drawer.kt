@@ -86,7 +86,6 @@ import luci.sixsixsix.powerampache2.presentation.common.TextWithOverline
 val drawerItems = listOf(
     MainContentMenuItem.Home,
     MainContentMenuItem.Library,
-    MainContentMenuItem.Offline,
     MainContentMenuItem.Genres,
     MainContentMenuItem.Plugins,
     MainContentMenuItem.Settings,

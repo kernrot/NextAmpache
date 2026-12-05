@@ -205,7 +205,7 @@
     <string name="dropdownMenu_item_deleteDownloaded">Delete Song</string>
     <string name="dropdownMenu_item_export">Export Song</string>
     <string name="dropdownMenu_item_playNext">Play Next</string>
-    <string name="dropdownMenu_item_addToQueue">Add to Queue</string>
+    <string name="dropdownMenu_item_addToQueue">Add to Playlist</string>
     <string name="dropdownMenu_item_addToPlaylist">Add to Playlist</string>
     <string name="dropdownMenu_item_goToAlbum">Go to Album</string>
     <string name="dropdownMenu_item_goToArtist">Go to Artist</string>
@@ -235,11 +235,11 @@
     <string name="settings_uiScale_title">UI Scaling</string>
     <string name="settings_quality_title">Streaming Quality</string>
     <string name="loginScreen_useAuthToken">Use Auth Token</string>
-    <string name="queue">Queue</string>
+    <string name="queue">Playlist</string>
     <!-- the following Playlist title has to be all caps -->
     <string name="addToPlaylistOrQueueDialog_playlists">PLAYLISTS</string>
     <string name="addToPlaylistOrQueueDialog_createNew">Create New</string>
-    <string name="addToPlaylistOrQueueDialog_addQueue">Add to Current Queue</string>
+    <string name="addToPlaylistOrQueueDialog_addQueue">Add to Current Playlist</string>
     <string name="downloaded_snackbar_title">%s downloaded</string>
     <string name="podcast_episode_downloaded_snackbar">%1$s downloaded</string>
 

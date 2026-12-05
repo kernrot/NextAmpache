@@ -68,8 +68,6 @@ import luci.sixsixsix.powerampache2.domain.usecase.playlists.SongsFromPlaylistUs
 import luci.sixsixsix.powerampache2.domain.usecase.settings.ChangeSortModeUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.LocalSettingsFlowUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.ToggleGlobalShuffleUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.IsSongAvailableOfflineUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.songs.OfflineSongsFlow
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.models.toSong
 import luci.sixsixsix.powerampache2.presentation.models.toSongUI
@@ -82,13 +80,11 @@ class PlaylistDetailViewModel @Inject constructor(
     private val toggleGlobalShuffle: ToggleGlobalShuffleUseCase,
     localSettingsFlowUseCase: LocalSettingsFlowUseCase,
     playlistFlow: PlaylistFlow,
-    private val isSongAvailableOfflineUseCase: IsSongAvailableOfflineUseCase,
     private val songsRepository: SongsRepository,
     private val playlistsRepository: PlaylistsRepository,
     private val songsFromPlaylistUseCase: SongsFromPlaylistUseCase,
     private val changeSortModeUseCase: ChangeSortModeUseCase,
     private val errorHandler: ErrorHandler,
-    private val offlineSongsFlow: OfflineSongsFlow,
     userFlowUseCase: UserFlowUseCase
 ) : ViewModel() {
     var state by mutableStateOf(PlaylistDetailState())
@@ -132,25 +128,6 @@ class PlaylistDetailViewModel @Inject constructor(
                     state = state.copy(isGlobalShuffleOn = settings.isGlobalShuffleEnabled)
                 }
             }
-        }
-
-        viewModelScope.launch {
-            // why drop(1)? OfflineSongsFlow is a state flow, meaning it has an initial value,
-            // we're only interested in changes post loading, in particular downloads and delete.
-            offlineSongsFlow()
-                .drop(1)
-                .map { songs -> playlistStateFlow.value to songs}
-                .filter { (playlist, _) -> playlist.id.isNotBlank() }
-                .map { (playlist, songs) -> playlist to songs.map { it.id }.toHashSet() }
-                //.filter { (playlist, ids) -> state.songs.map { it.song.id }.toHashSet().any { it in ids } }
-                .filter { (playlist, ids) -> ids.size < 10_000 }
-                .distinctUntilChanged()
-                .debounce(300) // avoids rapid-fire refreshes during quick changes in offline songs.
-                .collectLatest { (playlist, ids) ->
-                    L("RefreshFromCache Playlist ${ids.size}")
-                    // smartlists are not stored in the local db, so cannot refresh todo: find a solution
-                    if (!playlist.isSmartPlaylist()) getSongsFromPlaylist(playlist, false)
-                }
         }
     }
 
@@ -295,9 +272,7 @@ class PlaylistDetailViewModel @Inject constructor(
                 .collect { result ->
                     when(result) {
                         is Resource.Success -> {
-                            result.data?.toSongUI {
-                                isSongAvailableOfflineUseCase(it)
-                            }?.toMutableList()?.let { songs ->
+                            result.data?.toSongUI { false }?.toMutableList()?.let { songs ->
                                 state = state.copy(
                                     songs = songs.apply {
                                         if (state.sortMode == SortMode.DESC) { reverse() }},
@@ -363,9 +338,7 @@ class PlaylistDetailViewModel @Inject constructor(
         songsRepository.getRecentSongs().collect { result ->
             when(result) {
                 is Resource.Success -> {
-                    result.data?.toSongUI {
-                        isSongAvailableOfflineUseCase(it)
-                    }?.let { songs ->
+                    result.data?.toSongUI { false }?.let { songs ->
                         state = state.copy(songs = songs, totalTime = songs.toDurationString())
                         L("PlaylistDetailViewModel.getRecentSongs size ${state.songs.size}")
                     }
@@ -390,9 +363,7 @@ class PlaylistDetailViewModel @Inject constructor(
                 .collect { result ->
                     when(result) {
                         is Resource.Success -> {
-                            result.data?.toSongUI {
-                                isSongAvailableOfflineUseCase(it)
-                            }?.let { songs ->
+                            result.data?.toSongUI { false }?.let { songs ->
                                 state = state.copy(songs = songs, totalTime = songs.toDurationString())
                                 L("PlaylistDetailViewModel.getFlaggedSongs size ${state.songs.size}")
                             }
@@ -418,9 +389,7 @@ class PlaylistDetailViewModel @Inject constructor(
                 .collect { result ->
                     when(result) {
                         is Resource.Success -> {
-                            result.data?.toSongUI {
-                                isSongAvailableOfflineUseCase(it)
-                            }?.let { songs ->
+                            result.data?.toSongUI { false }?.let { songs ->
                                 state = state.copy(songs = songs, totalTime = songs.toDurationString())
                                 L("PlaylistDetailViewModel.getFrequentSongs size ${state.songs.size}")
                             }
@@ -446,9 +415,7 @@ class PlaylistDetailViewModel @Inject constructor(
                 .collect { result ->
                     when(result) {
                         is Resource.Success -> {
-                            result.data?.toSongUI {
-                                isSongAvailableOfflineUseCase(it)
-                            }?.let { songs ->
+                            result.data?.toSongUI { false }?.let { songs ->
                                 state = state.copy(songs = songs, totalTime = songs.toDurationString())
                                 L("PlaylistDetailViewModel.getHighestSongs size ${state.songs.size}")
                             }

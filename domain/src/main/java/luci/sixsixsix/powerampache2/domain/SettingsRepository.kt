@@ -29,13 +29,9 @@ import luci.sixsixsix.powerampache2.domain.models.settings.SortMode
 
 interface SettingsRepository {
     val settingsLiveData: Flow<LocalSettings?>
-    val offlineModeFlow: Flow<Boolean>
 
     suspend fun getLocalSettings(username: String? = null): LocalSettings
     suspend fun saveLocalSettings(localSettings: LocalSettings)
-    suspend fun deleteAllDownloadedSongs(): Flow<Resource<Any>>
     suspend fun changeSortMode(sortMode: SortMode)
     suspend fun toggleGlobalShuffle(): Boolean
-    suspend fun toggleOfflineMode(): Boolean
-    suspend fun isOfflineModeEnabled(): Boolean
 }

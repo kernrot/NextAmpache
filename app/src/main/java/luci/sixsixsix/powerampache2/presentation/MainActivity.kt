@@ -21,17 +21,25 @@
  */
 package luci.sixsixsix.powerampache2.presentation
 
+import android.app.SearchManager
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.provider.MediaStore
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.annotation.OptIn
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -75,6 +83,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             authViewModel = hiltViewModel<AuthViewModel>(this)
@@ -83,33 +92,24 @@ class MainActivity : ComponentActivity() {
             // homeScreenViewModel = hiltViewModel<HomeScreenViewModel>(this)
 
             val localSettingsState by settingsViewModel.localSettingsStateFlow.collectAsState()
-            var dynamicColour = true
-            var isDarkTheme = true
-            when (localSettingsState.theme) {
-                PowerAmpTheme.SYSTEM -> {
-                    dynamicColour = false
-                    isDarkTheme = isSystemInDarkTheme()
-                }
-                PowerAmpTheme.DARK -> {
-                    dynamicColour = false
-                    isDarkTheme = true
-                }
-                PowerAmpTheme.LIGHT -> {
-                    dynamicColour = false
-                    isDarkTheme = false
-                }
-                PowerAmpTheme.MATERIAL_YOU_SYSTEM -> {
-                    dynamicColour = true
-                    isDarkTheme = isSystemInDarkTheme()
-                }
-                PowerAmpTheme.MATERIAL_YOU_DARK -> {
-                    dynamicColour = true
-                    isDarkTheme = true
-                }
-                PowerAmpTheme.MATERIAL_YOU_LIGHT -> {
-                    dynamicColour = true
-                    isDarkTheme = false
-                }
+            val isDarkTheme = when (localSettingsState.theme) {
+                PowerAmpTheme.DARK -> true
+                PowerAmpTheme.LIGHT -> false
+            }
+            DisposableEffect(isDarkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+                onDispose {}
             }
             RandomThemeBackgroundColour.reset()
             RandomThemeBackgroundColour.isDarkTheme = isDarkTheme
@@ -132,21 +132,27 @@ class MainActivity : ComponentActivity() {
                 LocalDensity provides scaledDensity
             ) {
                 PowerAmpache2Theme(
-                    darkTheme = isDarkTheme,
-                    dynamicColor = dynamicColour
+                    darkTheme = isDarkTheme
                 ) {
                     // A surface container using the 'background' color from the theme
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        MainScreen(
-                            modifier = Modifier.fillMaxSize(),
-                            authViewModel = authViewModel,
-                            mainViewModel = mainViewModel,
-                            settingsViewModel = settingsViewModel
-                          //  homeScreenViewModel = homeScreenViewModel
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .systemBarsPadding()
+                                .displayCutoutPadding()
+                        ) {
+                            MainScreen(
+                                modifier = Modifier.fillMaxSize(),
+                                authViewModel = authViewModel,
+                                mainViewModel = mainViewModel,
+                                settingsViewModel = settingsViewModel
+                              //  homeScreenViewModel = homeScreenViewModel
+                            )
+                        }
                     }
                 }
             }
@@ -178,6 +184,15 @@ class MainActivity : ComponentActivity() {
                 val value = authViewModel.isLoginCompletedStateFlow.first { it }
                 mainViewModel.onEvent(MainEvent.OnFabPress)
             }
+        } else if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            val query = intent.getStringExtra(SearchManager.QUERY)
+            val extras = intent.extras
+            spinItJob?.cancel()
+            spinItJob = lifecycleScope.launch {
+                authViewModel.isLoginCompletedStateFlow.first { it }
+                mainViewModel.onEvent(MainEvent.PlayFromVoiceSearch(query, extras))
+            }
+            setIntent(Intent())
         } else {
             // TODO find out the action and wait for login complete as above
             //  this code still contains a hack in the view model, using a delay instead of waiting for autologin

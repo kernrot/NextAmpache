@@ -46,14 +46,12 @@ import luci.sixsixsix.powerampache2.domain.models.User
 import luci.sixsixsix.powerampache2.domain.usecase.UserFlowUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.playlists.PlaylistsFlow
 import luci.sixsixsix.powerampache2.domain.usecase.playlists.PlaylistsUseCase
-import luci.sixsixsix.powerampache2.domain.usecase.settings.OfflineModeFlowUseCase
 import javax.inject.Inject
 
 @HiltViewModel
 class PlaylistsViewModel @Inject constructor(
     private val repository: PlaylistsRepository,
     private val playlistsUseCase: PlaylistsUseCase,
-    offlineModeFlow: OfflineModeFlowUseCase,
     userFlowUseCase: UserFlowUseCase,
     playlistsFlow: PlaylistsFlow,
 ) : ViewModel() {
@@ -62,8 +60,7 @@ class PlaylistsViewModel @Inject constructor(
     private lateinit var currentUser: User
 
     val playlistsStateFlow: StateFlow<List<Playlist>> =
-        offlineModeFlow()
-            .flatMapLatest { playlistsFlow() }
+        playlistsFlow()
             .filterNotNull()
             .distinctUntilChanged()
             .combine(userFlowUseCase().filterNotNull().distinctUntilChanged()) { playlists, user ->

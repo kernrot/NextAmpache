@@ -39,7 +39,6 @@ import luci.sixsixsix.powerampache2.data.remote.MainNetwork
 import luci.sixsixsix.powerampache2.data.remote.dto.toAlbum
 import luci.sixsixsix.powerampache2.data.remote.dto.toError
 import luci.sixsixsix.powerampache2.di.LocalDataSource
-import luci.sixsixsix.powerampache2.di.OfflineModeDataSource
 import luci.sixsixsix.powerampache2.di.PluginDataSource
 import luci.sixsixsix.powerampache2.di.RemoteDataSource
 import luci.sixsixsix.powerampache2.domain.AlbumsRepository
@@ -47,7 +46,6 @@ import luci.sixsixsix.powerampache2.domain.common.Constants
 import luci.sixsixsix.powerampache2.domain.common.removeAlbumDuplicates
 import luci.sixsixsix.powerampache2.domain.common.sanitizeSortTerm
 import luci.sixsixsix.powerampache2.domain.datasource.AlbumsDbDataSource
-import luci.sixsixsix.powerampache2.domain.datasource.AlbumsOfflineDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.AlbumsRemoteDataSource
 import luci.sixsixsix.powerampache2.domain.errors.ErrorHandler
 import luci.sixsixsix.powerampache2.domain.errors.MusicException
@@ -73,7 +71,6 @@ import kotlin.math.max
 @Singleton
 class AlbumsRepositoryImpl @Inject constructor(
     @LocalDataSource private val albumsDbDataSource: AlbumsDbDataSource,
-    @OfflineModeDataSource private val albumsOfflineDataSource: AlbumsOfflineDataSource,
     @RemoteDataSource private val albumsRemoteDataSource: AlbumsRemoteDataSource,
     @PluginDataSource private val infoPluginDataSource: InfoPluginDataSource,
     private val api: MainNetwork,
@@ -91,18 +88,7 @@ class AlbumsRepositoryImpl @Inject constructor(
         limit: Int,
         sort: AlbumSortOrder,
         order: SortOrder
-    ): Flow<Resource<List<Album>>> = if (isOfflineModeEnabled()) flow {
-        val albumsList = albumsOfflineDataSource.getAlbums(
-            username = getCurrentCredentials().username,
-            query = query,
-            sort = sort,
-            order = order
-        )
-        emit(Resource.Success(data = albumsList))
-        emit(Resource.Loading(false))
-    }.catch { e ->
-        errorHandler("getOfflineModeAlbums", e, this)
-    } else flow {
+    ): Flow<Resource<List<Album>>> = flow {
         emit(Resource.Loading(true))
         val albumsSet = orderedAlbumSet(sort, order)
         // get all saved albums and add to set
@@ -189,14 +175,6 @@ class AlbumsRepositoryImpl @Inject constructor(
     ): Flow<Resource<List<Album>>> = flow {
         emit(Resource.Loading(true))
 
-        // get all local album and filter the ones that have offline songs if offline mode enabled
-        if (isOfflineModeEnabled()) {
-            val offlineAlbums = dao.getOfflineAlbumsByArtist(artistId).map { it.toAlbum() }
-            emit(Resource.Success(data = offlineAlbums, networkData = offlineAlbums))
-            emit(Resource.Loading(false))
-            return@flow
-        }
-
         val localAlbums = dao.getAlbumsFromArtist(artistId).map { it.toAlbum() }
         val isDbEmpty = localAlbums.isEmpty()
         if (!isDbEmpty) {
@@ -243,14 +221,6 @@ class AlbumsRepositoryImpl @Inject constructor(
     ): Flow<Resource<Album>> = flow {
         emit(Resource.Loading(true))
 
-        if (isOfflineModeEnabled()) {
-            getOfflineAlbumFromId(albumId)?.let { albumEntity ->
-                emit(Resource.Success(data = albumEntity, networkData = albumEntity))
-                emit(Resource.Loading(false))
-                return@flow
-            } ?: throw Exception("OFFLINE ALBUM does not exist")
-        }
-
         dao.getAlbum(albumId)?.let { albumEntity ->
             emit(Resource.Success(data = albumEntity.toAlbum() ))
             if(!fetchRemote) {  // load cache only?
@@ -274,14 +244,8 @@ class AlbumsRepositoryImpl @Inject constructor(
 
     override suspend fun getAlbum(albumId: String): Flow<Album> {
         if (!isDbAlbumExist(albumId)) {
-            // album does not exist in the db, check if it's available in offline mode.
-            getOfflineAlbumFromId(albumId)?.let { offlineAlbum ->
-                saveAlbumToDb(offlineAlbum) // save to db if exists in offline mode.
-            } ?: run {
-                // if not exist in offline mode too, fetch it from remote, and save to db.
-                getRemoteAlbumFromId(albumId = albumId)?.let { remoteAlbum ->
-                    saveAlbumToDb(remoteAlbum)
-                }
+            getRemoteAlbumFromId(albumId = albumId)?.let { remoteAlbum ->
+                saveAlbumToDb(remoteAlbum)
             }
         }
         return albumsDbDataSource.getAlbumFromIdFlow(albumId)
@@ -340,94 +304,27 @@ class AlbumsRepositoryImpl @Inject constructor(
         }.toList()
 
     override val recentlyPlayedAlbumsFlow
-        get() = offlineModeFlow.flatMapLatest { isOfflineModeEnabled ->
-            if (!isOfflineModeEnabled) {
-                dao.getSongHistoryFlow().map { songList ->
-                    songHistoryToAlbumHistory(songList.map { it.toSong() })
-                }
-            } else {
-                dao.getOfflineSongHistoryFlow().map { songList ->
-                    songHistoryToAlbumHistory(songList.map { it.toSong() })
-                }
-            }
+        get() = dao.getSongHistoryFlow().map { songList ->
+            songHistoryToAlbumHistory(songList.map { it.toSong() })
         }
 
     override val randomAlbumsFlow
-        get() = offlineModeFlow.flatMapLatest { isOfflineModeEnabled ->
-            if (isOfflineModeEnabled) {
-                dao.getRandomOfflineSongsFlow().map { songList ->
-                    songHistoryToAlbumHistory(songList.map { it.toSong() })
-                }
-            } else {
-                dao.getRandomAlbumsFlow().map { it.map { ent -> ent.toAlbum() } }
-            }
-        }
+        get() = dao.getRandomAlbumsFlow().map { it.map { ent -> ent.toAlbum() } }
 
     override val flaggedAlbumsFlow: Flow<List<Album>>
-        get() = offlineModeFlow.flatMapLatest { isOfflineModeEnabled ->
-            dao.getLikedAlbumsFlow()
-                .map { it.map { ent -> ent.toAlbum() } }
-                .map { albums ->
-                    if (isOfflineModeEnabled) {
-                        albums.filter { album -> isAlbumOffline(album) }
-                    } else
-                        albums
-                }
-        }
+        get() = dao.getLikedAlbumsFlow().map { it.map { ent -> ent.toAlbum() } }
 
     override val highestRatedAlbumsFlow: Flow<List<Album>>
-        get() = offlineModeFlow.flatMapLatest { isOfflineModeEnabled ->
-            dao.getHighestRatedAlbumsFlow()
-                .map { it.filter { it.rating >= Constants.config.hideAlbumsRatedBelow } } // assumes 0 as no-rating
-                .map { it.map { ent -> ent.toAlbum() } }
-                .map { albums -> if (isOfflineModeEnabled) {
-                        albums.filter { album -> isAlbumOffline(album) }
-                    } else albums
-                }
-        }
+        get() = dao.getHighestRatedAlbumsFlow()
+            .map { it.filter { it.rating >= Constants.config.hideAlbumsRatedBelow } } // assumes 0 as no-rating
+            .map { it.map { ent -> ent.toAlbum() } }
 
     override val frequentAlbumsFlow
-        get() = offlineModeFlow.flatMapLatest { isOfflineModeEnabled ->
-            if (!isOfflineModeEnabled) {
-                dao.getMostPlayedAlbumsFlow()
-            } else {
-                dao.getMostPlayedOfflineAlbumsFlow()
-            }
-        }.map { albums ->
+        get() = dao.getMostPlayedAlbumsFlow().map { albums ->
             albums.map { it.toAlbum() }
         }
 
-
-    override val recommendedFlow: Flow<List<Album>> = offlineModeFlow.flatMapLatest { isOffline ->
-        if (isOffline)
-            albumsOfflineDataSource.recommendedFlow
-        else
-            albumsDbDataSource.recommendedFlow
-    }
-
-
-    private suspend fun isAlbumOffline(album: Album) =
-        dao.getOfflineSongsFromAlbum(album.id).isNotEmpty()
-
-    /**
-     * checks if offline mode is enabled, if enabled return only albums that are available offline
-     * @return true if offline mode enabled and operation successful
-     */
-    private suspend fun checkFilterOfflineSongs(
-        albums: List<Album>,
-        fc: FlowCollector<Resource<List<Album>>>?
-    ): Boolean {
-        if (isOfflineModeEnabled()) {
-            fc?.emit(
-                Resource.Success(
-                data = albums.filter { album -> isAlbumOffline(album) },
-                networkData = null)
-            )
-            fc?.emit(Resource.Loading(false))
-            return true
-        }
-        return false
-    }
+    override val recommendedFlow: Flow<List<Album>> = albumsDbDataSource.recommendedFlow
 
     private suspend fun getAlbumsStats(
         statFilter: MainNetwork.StatFilter,
@@ -441,20 +338,9 @@ class AlbumsRepositoryImpl @Inject constructor(
                 statFilter == MainNetwork.StatFilter.frequent ||
                 statFilter == MainNetwork.StatFilter.flagged)
 
-        if (isOfflineModeEnabled() && isObservedFilter) {
-            // already getting db data trough flow
-            emit(Resource.Success(data = listOf(), networkData = listOf()))
-            emit(Resource.Loading(false))
-            return@flow
-        }
-
         if (!isObservedFilter) {
             // just newest added songs (StatFilter.newest) right now is not an observed album stat
             val dbA = getAlbumsStatsDb(statFilter)
-            if (checkFilterOfflineSongs(dbA, this)) {
-                return@flow
-            }
-            //else
             emit(Resource.Success(data = dbA, networkData = null))
         }
 
@@ -541,9 +427,6 @@ class AlbumsRepositoryImpl @Inject constructor(
     private suspend fun saveAlbumToDb(album: Album) {
         saveAlbumsToDb(listOf(album))
     }
-
-    private suspend fun getOfflineAlbumFromId(albumId: String) =
-        try { albumsOfflineDataSource.getAlbumFromId(albumId) } catch (e: Exception) { null }
 
     private suspend fun getRemoteAlbumFromId(albumId: String) =
         try { albumsRemoteDataSource.getAlbumFromId(auth = authToken(), albumId = albumId) } catch (e: Exception) { null }

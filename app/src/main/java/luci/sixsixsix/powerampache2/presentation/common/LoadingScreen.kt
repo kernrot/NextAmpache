@@ -24,16 +24,11 @@ package luci.sixsixsix.powerampache2.presentation.common
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import luci.sixsixsix.powerampache2.R
-import luci.sixsixsix.powerampache2.presentation.destinations.OfflineSongsScreenDestination
 
 @Composable
 fun LoadingScreen() {
@@ -46,15 +41,7 @@ fun LoadingScreen() {
 fun LoadingScreen(
     navigator: DestinationsNavigator
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-
-        TextButton(onClick = {
-            navigator.navigate(OfflineSongsScreenDestination)
-        }) {
-            Text(text = stringResource(R.string.offlineMode))
-        }
-    }
+    LoadingScreen()
 }
 
 @Composable @Preview

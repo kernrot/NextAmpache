@@ -27,10 +27,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import luci.sixsixsix.powerampache2.alarm.PingScheduler
 import luci.sixsixsix.powerampache2.common.ShareManagerImpl
-import luci.sixsixsix.powerampache2.common.WorkerHelperImpl
 import luci.sixsixsix.powerampache2.domain.utils.AlarmScheduler
 import luci.sixsixsix.powerampache2.domain.utils.ShareManager
-import luci.sixsixsix.powerampache2.domain.utils.WorkerHelper
 import javax.inject.Singleton
 
 @Module
@@ -41,12 +39,6 @@ abstract class BindModule {
     abstract fun bindShareManager(
         shareManagerImpl: ShareManagerImpl
     ): ShareManager
-
-    @Binds
-    @Singleton
-    abstract fun bindWorkerHelper(
-        workerHelperImpl: WorkerHelperImpl
-    ): WorkerHelper
 
     @Binds
     @Singleton

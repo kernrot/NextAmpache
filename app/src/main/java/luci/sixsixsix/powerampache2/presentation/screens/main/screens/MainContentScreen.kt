@@ -30,6 +30,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,6 +61,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -86,13 +88,13 @@ import androidx.media3.common.util.UnstableApi
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootNavGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import luci.sixsixsix.powerampache2.BuildConfig
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.domain.models.User
 import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
 import luci.sixsixsix.powerampache2.presentation.common.CircleBackButton
-import luci.sixsixsix.powerampache2.presentation.common.DownloadProgressView
 import luci.sixsixsix.powerampache2.presentation.destinations.NotificationsScreenDestination
 import luci.sixsixsix.powerampache2.presentation.destinations.QueueScreenDestination
 import luci.sixsixsix.powerampache2.presentation.navigation.Ampache2NavGraphs
@@ -111,7 +113,6 @@ import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.drawerItems
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainViewModel
-import luci.sixsixsix.powerampache2.presentation.screens.offline.OfflineSongsMainContent
 import luci.sixsixsix.powerampache2.presentation.screens.playlists.PlaylistsScreen
 import luci.sixsixsix.powerampache2.presentation.screens.plugins.PluginsScreen
 import luci.sixsixsix.powerampache2.presentation.screens.search.SearchResultsScreen
@@ -140,7 +141,6 @@ fun MainContentScreen(
     // IMPORTANT : set the main navigator right away here in MainScreen
     Ampache2NavGraphs.navigator = navigator
     val queueState by mainViewModel.currentQueue().collectAsState()
-    val offlineModeState by settingsViewModel.offlineModeStateFlow.collectAsState()
     val localSettingsState by settingsViewModel.localSettingsStateFlow.collectAsState()
     val notificationQueueEmpty by mainViewModel.notificationQueueEmptyState.collectAsState(true)
     val user by authViewModel.userStateFlow.collectAsState()
@@ -151,7 +151,7 @@ fun MainContentScreen(
     val scope = rememberCoroutineScope()
     var currentScreen: String by rememberSaveable { mutableStateOf(MainContentMenuItem.Home.id) }
     var currentScreenClass by rememberSaveable { mutableStateOf(MainContentMenuItem.Home::class.java.canonicalName) }
-    val isSearchActive = remember { mutableStateOf(false) }
+    val isSearchOpen = mainViewModel.state.isSearchOpen
     val focusRequester = remember { FocusRequester() }
     val appName = stringResource(id = R.string.app_name)
     var barTitle by remember { mutableStateOf(appName) }
@@ -163,26 +163,11 @@ fun MainContentScreen(
     // Check MainContentTopAppBarEvent.OnAddToPlaylistClick -> {
     var isPlaylistAddDialogOpen = remember { mutableStateOf(false) }
 
-    if (isSearchActive.value) {
-        MainSearchBar(
-            modifier = Modifier.focusRequester(focusRequester),
-            mainViewModel = mainViewModel,
-            searchViewModel = searchViewModel,
-            isActive = isSearchActive,
-            navigator = navigator
-        )
-    }
-
     val floatingActionVisible = queueState.isEmpty() &&
             (MainContentMenuItem.toMainContentMenuItem(currentScreen) == MainContentMenuItem.Home)
 
-    val offlineSwitchVisible =
-        (MainContentMenuItem.toMainContentMenuItem(currentScreen) != MainContentMenuItem.Settings)
-
-    val isOfflineSongsScreen =
-        (MainContentMenuItem.toMainContentMenuItem(currentScreen) == MainContentMenuItem.Offline)
-
     val hideDonationButtons = BuildConfig.HIDE_DONATION || localSettingsState.hideDonationButton
+    Box(modifier = Modifier.fillMaxSize()) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         //scrimColor = MaterialTheme.colorScheme.scrim,
@@ -213,9 +198,7 @@ fun MainContentScreen(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
                 MainContentTopAppBar(
-                    isOfflineMode = offlineModeState,
-                    showOfflineSwitch = offlineSwitchVisible,
-                    searchVisibility = isSearchActive,
+                    searchVisibility = remember { mutableStateOf(false) },
                     scrollBehavior = scrollBehavior,
                     isQueueEmpty = queueState.isEmpty(),
                     isNotificationQueueEmpty = notificationQueueEmpty,
@@ -224,10 +207,7 @@ fun MainContentScreen(
                     title = barTitle,
                     isGenreSubScreen = isGenreSubScreen,
                     isChromecastPluginInstalled = false, // force no cast button on main screen (too busy) // mainViewModel.chromecastPluginInstalled(),
-                    showAddToPlaylistBtn = isOfflineSongsScreen,
-                    onOfflineModeSwitch = {
-                        settingsViewModel.onEvent(SettingsEvent.OnOfflineToggle)
-                    },
+                    showAddToPlaylistBtn = false,
                     onMagicPlayClick = {
                         mainViewModel.onEvent(MainEvent.OnFabPress)
                     },
@@ -282,15 +262,6 @@ fun MainContentScreen(
                )
            ) {
                Column {
-                   AnimatedVisibility(mainViewModel.state.isDownloading,
-                       enter = slideInVertically(initialOffsetY = { dire -> dire / 2 }) + fadeIn(),
-                       exit = slideOutVertically(spring(stiffness = Spring.StiffnessVeryLow))
-                   ) {
-                       DownloadProgressView {
-                           mainViewModel.onEvent(MainEvent.OnStopDownloadSongs)
-                       }
-                   }
-
                    when (val menuItem = MainContentMenuItem.toMainContentMenuItem(currentScreen)) {
                        is MainContentMenuItem.Home -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
                            HomeScreen(
@@ -315,17 +286,6 @@ fun MainContentScreen(
                                mainViewModel = mainViewModel
                            )
                        }.also { barTitle = stringResource(id = menuItem.title) }
-
-                       is MainContentMenuItem.Offline -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
-                           OfflineSongsMainContent(
-                               navigator = navigator,
-                               mainViewModel = mainViewModel,
-                               playlistOrQueueDialogOpen = isPlaylistAddDialogOpen,
-                               offlineScreenBarTitle = { offlineScreenStr ->
-                                   barTitle = offlineScreenStr
-                               }
-                           )
-                       }
 
                        is MainContentMenuItem.Settings -> CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
                            SettingsScreen(
@@ -365,6 +325,20 @@ fun MainContentScreen(
                }
            }
         }
+    }
+
+    if (isSearchOpen) {
+        MainSearchBar(
+            modifier = Modifier.focusRequester(focusRequester),
+            mainViewModel = mainViewModel,
+            searchViewModel = searchViewModel,
+            isActive = isSearchOpen,
+            onActiveChange = { active ->
+                mainViewModel.onEvent(MainEvent.SetSearchOpen(active))
+            },
+            navigator = navigator
+        )
+    }
     }
 }
 
@@ -409,54 +383,73 @@ fun MainFloatingButton(
 fun MainSearchBar(
     searchViewModel: SearchViewModel,
     mainViewModel: MainViewModel,
-    isActive: MutableState<Boolean>,
+    isActive: Boolean,
+    onActiveChange: (Boolean) -> Unit,
     navigator: DestinationsNavigator,
     modifier: Modifier = Modifier
 ) {
     val state = mainViewModel.state
     val controller = LocalSoftwareKeyboardController.current
+    val inputFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(isActive) {
+        if (isActive) {
+            delay(100)
+            runCatching { inputFocusRequester.requestFocus() }
+            controller?.show()
+        }
+    }
 
     SearchBar(
-        leadingIcon = {
-            Row(modifier = Modifier.wrapContentSize()) {
-                CircleBackButton(background = Color.Transparent) {
-                    if (searchViewModel.state.isNoSearch) {
-                        isActive.value = false
-                    }
-                    searchViewModel.onEvent(SearchViewEvent.Clear)
-                    mainViewModel.onEvent(MainEvent.OnSearchQueryChange(""))
+        inputField = {
+            SearchBarDefaults.InputField(
+                modifier = Modifier.focusRequester(inputFocusRequester),
+                query = state.searchQuery,
+                onQueryChange = {
+                    mainViewModel.onEvent(MainEvent.OnSearchQueryChange(it))
+                },
+                onSearch = {
+                    onActiveChange(true)
                     controller?.hide()
-                }
-            }
+                },
+                expanded = isActive,
+                onExpandedChange = {
+                    onActiveChange(it)
+                    if (!it) { mainViewModel.onEvent(MainEvent.OnSearchQueryChange("")) }
+                },
+                enabled = true,
+                placeholder = {
+                    Text(text = stringResource(id = R.string.topBar_search_hint), maxLines = 1)
+                },
+                leadingIcon = {
+                    Row(modifier = Modifier.wrapContentSize()) {
+                        CircleBackButton(background = Color.Transparent) {
+                            if (searchViewModel.state.isNoSearch) {
+                                onActiveChange(false)
+                            }
+                            searchViewModel.onEvent(SearchViewEvent.Clear)
+                            mainViewModel.onEvent(MainEvent.OnSearchQueryChange(""))
+                            controller?.hide()
+                        }
+                    }
+                },
+                colors = SearchBarDefaults.inputFieldColors(
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                )
+            )
+        },
+        expanded = isActive,
+        onExpandedChange = {
+            onActiveChange(it)
+            if (!it) { mainViewModel.onEvent(MainEvent.OnSearchQueryChange("")) }
         },
         colors = SearchBarDefaults.colors(
             dividerColor = Color.Transparent,
-            containerColor = MaterialTheme.colorScheme.additionalColours.surfaceContainerHigh,
-            inputFieldColors = SearchBarDefaults.inputFieldColors(
-                focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-            )
-        ),
-        //shape = RoundedCornerShape(10.dp),
-        query = state.searchQuery,
-        onQueryChange = {
-            mainViewModel.onEvent(MainEvent.OnSearchQueryChange(it))
-        },
-        placeholder = {
-            Text(text = stringResource(id = R.string.topBar_search_hint), maxLines = 1)
-        },
-        enabled = true,
-        onSearch = {
-            isActive.value = true
-            controller?.hide()
-        }, //the callback to be invoked when the input service triggers the ImeAction.Search action
-        active = isActive.value, //whether the user is searching or not
-        onActiveChange = {
-            isActive.value = it
-            if (!it) { mainViewModel.onEvent(MainEvent.OnSearchQueryChange("")) }
-        }, //the callback to be invoked when this search bar's active state is changed
+            containerColor = MaterialTheme.colorScheme.additionalColours.surfaceContainerHigh
+        )
     ) {
         SearchResultsScreen(
             modifier = modifier,

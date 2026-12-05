@@ -133,7 +133,7 @@
     <string name="dropdownMenu_item_download">Download</string>
     <string name="dropdownMenu_item_export">Heruntergeladenen Titel exportieren</string>
     <string name="dropdownMenu_item_playNext">Nächsten Titel abspielen</string>
-    <string name="dropdownMenu_item_addToQueue">Zur Warteschlange hinzufügen</string>
+    <string name="dropdownMenu_item_addToQueue">Zur Wiedergabeliste hinzufügen</string>
     <string name="dropdownMenu_item_addToPlaylist">Zur Wiedergabeliste hinzufügen</string>
     <string name="dropdownMenu_item_goToAlbum">Gehe zum Album</string>
     <string name="dropdownMenu_item_goToArtist">Gehe zu Künstler*in</string>
@@ -163,7 +163,7 @@
     <string name="settings_theme_title"> Theme auswählen</string>
     <string name="settings_quality_title">Streaming Qualität</string>
     <string name="loginScreen_useAuthToken">Auth Token benutzen</string>
-    <string name="queue">Warteschlange</string>
+    <string name="queue">Wiedergabeliste</string>
     <!-- the following Playlist title has to be all caps -->
     <string name="addToPlaylistOrQueueDialog_playlists">WIEDERGABELISTEN</string>
     <string name="addToPlaylistOrQueueDialog_createNew">Neu erzeugen</string>

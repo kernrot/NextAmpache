@@ -31,21 +31,15 @@ import luci.sixsixsix.powerampache2.data.ArtistsRepositoryImpl
 import luci.sixsixsix.powerampache2.data.error.ErrorHandlerImpl
 import luci.sixsixsix.powerampache2.data.MusicRepositoryImpl
 import luci.sixsixsix.powerampache2.data.PlaylistsRepositoryImpl
-import luci.sixsixsix.powerampache2.data.PodcastRepositoryImpl
 import luci.sixsixsix.powerampache2.data.PluginRepositoryImpl
 import luci.sixsixsix.powerampache2.data.SettingsRepositoryImpl
 import luci.sixsixsix.powerampache2.data.SharedPreferencesManagerImpl
 import luci.sixsixsix.powerampache2.data.SongsRepositoryImpl
 import luci.sixsixsix.powerampache2.data.local.DbDataSourceImpl
-import luci.sixsixsix.powerampache2.data.local.StorageManagerImpl
 import luci.sixsixsix.powerampache2.data.local.datasource.AlbumsDbDataSourceImpl
 import luci.sixsixsix.powerampache2.data.local.datasource.ArtistsDbDataSourceImpl
 import luci.sixsixsix.powerampache2.data.local.datasource.PlaylistsDbDataSourceImpl
 import luci.sixsixsix.powerampache2.data.local.datasource.SongsDbDataSourceImpl
-import luci.sixsixsix.powerampache2.data.offlinemode.AlbumsOfflineDataSourceImpl
-import luci.sixsixsix.powerampache2.data.offlinemode.ArtistsOfflineDataSourceImpl
-import luci.sixsixsix.powerampache2.data.offlinemode.PlaylistsOfflineDataSourceImpl
-import luci.sixsixsix.powerampache2.data.offlinemode.SongsOfflineDataSourceImpl
 import luci.sixsixsix.powerampache2.data.plugins.ChromecastPluginDataSourceImpl
 import luci.sixsixsix.powerampache2.data.plugins.InfoPluginDataSourceImpl
 import luci.sixsixsix.powerampache2.data.plugins.LyricsPluginDataSourceImpl
@@ -54,36 +48,28 @@ import luci.sixsixsix.powerampache2.data.remote.AmpacheInterceptor
 import luci.sixsixsix.powerampache2.data.remote.datasource.AlbumsRemoteDataSourceImpl
 import luci.sixsixsix.powerampache2.data.remote.datasource.ArtistsRemoteDataSourceImpl
 import luci.sixsixsix.powerampache2.data.remote.datasource.PlaylistsRemoteDataSourceImpl
-import luci.sixsixsix.powerampache2.data.remote.datasource.SongsRemoteDataSourceImpl
 import luci.sixsixsix.powerampache2.domain.AlbumsRepository
 import luci.sixsixsix.powerampache2.domain.AmpachePreferencesRepository
 import luci.sixsixsix.powerampache2.domain.ArtistsRepository
 import luci.sixsixsix.powerampache2.domain.MusicRepository
 import luci.sixsixsix.powerampache2.domain.PlaylistsRepository
 import luci.sixsixsix.powerampache2.domain.PluginRepository
-import luci.sixsixsix.powerampache2.domain.PodcastRepository
 import luci.sixsixsix.powerampache2.domain.SettingsRepository
 import luci.sixsixsix.powerampache2.domain.SongsRepository
 import luci.sixsixsix.powerampache2.domain.datasource.AlbumsDbDataSource
-import luci.sixsixsix.powerampache2.domain.datasource.AlbumsOfflineDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.AlbumsRemoteDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.ArtistsDbDataSource
-import luci.sixsixsix.powerampache2.domain.datasource.ArtistsOfflineModeDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.ArtistsRemoteDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.DbDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.PlaylistsDbDataSource
-import luci.sixsixsix.powerampache2.domain.datasource.PlaylistsOfflineDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.PlaylistsRemoteDataSource
 import luci.sixsixsix.powerampache2.domain.datasource.SongsDbDataSource
-import luci.sixsixsix.powerampache2.domain.datasource.SongsOfflineDataSource
-import luci.sixsixsix.powerampache2.domain.datasource.SongsRemoteDataSource
 import luci.sixsixsix.powerampache2.domain.errors.ErrorHandler
 import luci.sixsixsix.powerampache2.domain.plugin.auto.AutoPluginDataSource
 import luci.sixsixsix.powerampache2.domain.plugin.chromecast.ChromecastPluginDataSource
 import luci.sixsixsix.powerampache2.domain.plugin.info.InfoPluginDataSource
 import luci.sixsixsix.powerampache2.domain.plugin.lyrics.LyricsPluginDataSource
 import luci.sixsixsix.powerampache2.domain.utils.SharedPreferencesManager
-import luci.sixsixsix.powerampache2.domain.utils.StorageManager
 import okhttp3.Interceptor
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -109,12 +95,6 @@ abstract class RepositoryModule {
     abstract fun bindAlbumsRepository(
         albumsRepositoryImpl: AlbumsRepositoryImpl
     ): AlbumsRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindPodcastRepository(
-        podcastRepositoryImpl: PodcastRepositoryImpl
-    ): PodcastRepository
 
     @Binds
     @Singleton
@@ -160,18 +140,6 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindStorageManager(
-        storageManagerImpl: StorageManagerImpl
-    ): StorageManager
-
-//    @Binds
-//    @Singleton
-//    abstract fun bindShareManager(
-//        shareManagerImpl: luci.sixsixsix.powerampache2.common.ShareManagerImpl
-//    ): ShareManager
-
-    @Binds
-    @Singleton
     abstract fun bindSharedPreferencesManager(
         sharedPreferencesManagerImpl: SharedPreferencesManagerImpl
     ): SharedPreferencesManager
@@ -204,24 +172,10 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    @OfflineModeDataSource
-    abstract fun artistsOfflineDataSourceProvider(
-        artistsOfflineDataSourceImpl: ArtistsOfflineDataSourceImpl
-    ): ArtistsOfflineModeDataSource
-
-    @Binds
-    @Singleton
     @LocalDataSource
     abstract fun albumsDbDataSourceProvider(
         albumsDbDataSourceImpl: AlbumsDbDataSourceImpl
     ): AlbumsDbDataSource
-
-    @Binds
-    @Singleton
-    @OfflineModeDataSource
-    abstract fun albumsOfflineDataSourceProvider(
-        albumsOfflineDataSourceImpl: AlbumsOfflineDataSourceImpl
-    ): AlbumsOfflineDataSource
 
     @Binds
     @Singleton
@@ -239,31 +193,10 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    @OfflineModeDataSource
-    abstract fun songsOfflineDataSourceProvider(
-        songsOfflineDataSourceImpl: SongsOfflineDataSourceImpl
-    ): SongsOfflineDataSource
-
-    @Binds
-    @Singleton
-    @RemoteDataSource
-    abstract fun songsRemoteDataSourceProvider(
-        songsRemoteDataSourceImpl: SongsRemoteDataSourceImpl
-    ): SongsRemoteDataSource
-
-    @Binds
-    @Singleton
     @LocalDataSource
     abstract fun playlistsDbDataSourceProvider(
         playlistsDbDataSourceImpl: PlaylistsDbDataSourceImpl
     ): PlaylistsDbDataSource
-
-    @Binds
-    @Singleton
-    @OfflineModeDataSource
-    abstract fun playlistsOfflineDataSourceProvider(
-        playlistsOfflineDataSourceImpl: PlaylistsOfflineDataSourceImpl
-    ): PlaylistsOfflineDataSource
 
     @Binds
     @Singleton
