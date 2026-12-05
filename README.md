@@ -1,11 +1,19 @@
 ## AAOS Fork Highlights (NextAmpache)
 
-This repository is a streamlined Android Automotive OS (AAOS) fork of Power Ampache 2, tailored for in-car infotainment displays (e.g., Volvo / Polestar):
+This repository is a streamlined Android Automotive OS (AAOS) fork of [icefields/Power-Ampache-2](https://github.com/icefields/Power-Ampache-2/), tailored for in-car infotainment displays (e.g., Volvo / Polestar).
 
-- **AAOS UI and Controls:** Fixed bottom mini-player with large circular Play and Next buttons, Playlist (German: *Wiedergabeliste*) toggle, and integrated Search button (auto-focusing the input field and soft keyboard). Top bar cleaned up by removing redundant Search, Queue, and Quick Play icons.
-- **AAOS Media Widget and Voice Control (Gemini / Google Assistant):** `SimpleMediaService` is opted in for the AAOS home-screen media widget (`androidx.car.app.launchable="true"`, `android:appCategory="audio"`). Supports voice playback via `MediaSession.Callback` (`onSetMediaItems`, `onPlaybackResumption`) and `MEDIA_PLAY_FROM_SEARCH` for generic music playback as well as artist, album, and song queries.
-- **Distraction-Optimized and Android 16 Ready:** Declared `distractionOptimized="true"` for uninterrupted in-drive operation, targeting `targetSdk = 36` with full `enableEdgeToEdge()` and system-bar / display-cutout inset handling.
-- **Lean Codebase:** Podcast, episode, and offline download features removed across `domain`, `data-ampache`, and `app` (Room schema v88 with auto-migration). Theme module incorporated directly into `:app` with `Dark` and `Light` themes only.
+### Key Differences vs. Upstream Power Ampache 2
+
+- **Native AAOS Target:** Built specifically for Android Automotive OS under `de.kernrot.powerampache.AAOS` (`CAR_LAUNCHER`, `distractionOptimized="true"` for uninterrupted in-drive operation, no Android Auto phone-projection metadata conflicts) targeting `targetSdk = 36` with full `enableEdgeToEdge()` and system-bar / display-cutout inset handling.
+- **Streaming-Only Architecture:** Podcasts, episodes, offline mode, and song downloads are completely removed across `domain`, `data-ampache`, and `app` (Room schema v88 with auto-migration dropping `DownloadedSongEntity`).
+- **Self-Contained Theming and UI Scaling:** `PowerAmpache2Theme` is incorporated directly into `:app` (no external git submodule) with `Dark` and `Light` themes only, alongside configurable AAOS UI scaling (`100%`–`200%`).
+- **Automotive-Optimized UI:**
+  - Fixed bottom mini-player with large circular **Play** and ringed **Next** buttons, **Playlist** (German: *Wiedergabeliste*) toggle, and integrated **Search** button (auto-focusing the input field and raising the keyboard).
+  - Cleaned-up top bar without redundant Search, Queue, and Quick Play icons.
+  - Unified `MediaInfoDialogContainer` for Song, Artist, and Album info dialogs with compact header, type badge, close button, and structured tonal section cards.
+- **AAOS Media Widget and Gemini / Google Assistant Actions:**
+  - `SimpleMediaService` is opted in for the AAOS home-screen media widget (`androidx.car.app.launchable="true"`, `android:appCategory="audio"`).
+  - Voice playback and App Actions via `shortcuts.xml` (`PLAY_MEDIA`, `GET_THING`, `OPEN_APP_FEATURE`, static shortcuts), `MediaSession.Callback` (`onSetMediaItems`, `onPlaybackResumption`), and `MainActivity` action intents (`MEDIA_PLAY_FROM_SEARCH`, `ACTION_SEARCH`, `ACTION_OPEN_FEATURE`, `ACTION_QUICK_PLAY`, `ACTION_PLAY_PAUSE`, `ACTION_NEXT`, `ACTION_PREVIOUS`).
 
 ---
 

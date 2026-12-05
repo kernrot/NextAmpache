@@ -178,34 +178,92 @@ class MainActivity : ComponentActivity() {
     private var spinItJob: Job? = null
 
     private fun parseIntent(intent: Intent) {
-        if (intent.action == SpinItWidgetProvider.WIDGET_ACTION_SPIN_IT) {
-            spinItJob?.cancel()
-            spinItJob = lifecycleScope.launch {
-                val value = authViewModel.isLoginCompletedStateFlow.first { it }
-                mainViewModel.onEvent(MainEvent.OnFabPress)
-            }
-        } else if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
-            val query = intent.getStringExtra(SearchManager.QUERY)
-            val extras = intent.extras
-            spinItJob?.cancel()
-            spinItJob = lifecycleScope.launch {
-                authViewModel.isLoginCompletedStateFlow.first { it }
-                mainViewModel.onEvent(MainEvent.PlayFromVoiceSearch(query, extras))
-            }
-            setIntent(Intent())
-        } else {
-            // TODO find out the action and wait for login complete as above
-            //  this code still contains a hack in the view model, using a delay instead of waiting for autologin
-            // parse deep link
-            parseDeepLinkIntent(intent) { type, id, title, artist, webLink ->
-                try {
-                    mainViewModel.onDeepLink(type, id, title, artist, webLink)
-                } catch (e: Exception) {
-                    L.e(e)
+        when (intent.action) {
+            SpinItWidgetProvider.WIDGET_ACTION_SPIN_IT,
+            ACTION_QUICK_PLAY -> {
+                spinItJob?.cancel()
+                spinItJob = lifecycleScope.launch {
+                    authViewModel.isLoginCompletedStateFlow.first { it }
+                    mainViewModel.onEvent(MainEvent.OnFabPress)
                 }
+                setIntent(Intent())
             }
-            setIntent(Intent())
+            MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
+                val query = intent.getStringExtra(SearchManager.QUERY)
+                val extras = intent.extras
+                spinItJob?.cancel()
+                spinItJob = lifecycleScope.launch {
+                    authViewModel.isLoginCompletedStateFlow.first { it }
+                    mainViewModel.onEvent(MainEvent.PlayFromVoiceSearch(query, extras))
+                }
+                setIntent(Intent())
+            }
+            ACTION_SEARCH -> {
+                val query = intent.getStringExtra(SearchManager.QUERY).orEmpty()
+                spinItJob?.cancel()
+                spinItJob = lifecycleScope.launch {
+                    authViewModel.isLoginCompletedStateFlow.first { it }
+                    mainViewModel.onEvent(MainEvent.SetSearchOpen(true))
+                    if (query.isNotBlank()) {
+                        mainViewModel.onEvent(MainEvent.OnSearchQueryChange(query))
+                    }
+                }
+                setIntent(Intent())
+            }
+            ACTION_OPEN_FEATURE -> {
+                val feature = intent.getStringExtra(EXTRA_FEATURE)?.lowercase()?.trim().orEmpty()
+                spinItJob?.cancel()
+                spinItJob = lifecycleScope.launch {
+                    authViewModel.isLoginCompletedStateFlow.first { it }
+                    when {
+                        feature.contains("playlist") || feature.contains("queue") || feature.contains("wiedergabe") ->
+                            mainViewModel.onEvent(MainEvent.OpenQueue)
+                        feature.contains("search") || feature.contains("suche") ->
+                            mainViewModel.onEvent(MainEvent.SetSearchOpen(true))
+                        feature.contains("player") || feature.contains("now") ->
+                            mainViewModel.onEvent(MainEvent.OpenSongDetail)
+                        feature.contains("quick") || feature.contains("music") || feature.contains("musik") ->
+                            mainViewModel.onEvent(MainEvent.OnFabPress)
+                    }
+                }
+                setIntent(Intent())
+            }
+            ACTION_PLAY_PAUSE -> {
+                mainViewModel.onEvent(MainEvent.PlayPauseCurrent)
+                setIntent(Intent())
+            }
+            ACTION_NEXT -> {
+                mainViewModel.onEvent(MainEvent.SkipNext)
+                setIntent(Intent())
+            }
+            ACTION_PREVIOUS -> {
+                mainViewModel.onEvent(MainEvent.SkipPrevious)
+                setIntent(Intent())
+            }
+            else -> {
+                // TODO find out the action and wait for login complete as above
+                //  this code still contains a hack in the view model, using a delay instead of waiting for autologin
+                // parse deep link
+                parseDeepLinkIntent(intent) { type, id, title, artist, webLink ->
+                    try {
+                        mainViewModel.onDeepLink(type, id, title, artist, webLink)
+                    } catch (e: Exception) {
+                        L.e(e)
+                    }
+                }
+                setIntent(Intent())
+            }
         }
+    }
+
+    companion object {
+        const val ACTION_SEARCH = "de.kernrot.powerampache.ACTION_SEARCH"
+        const val ACTION_OPEN_FEATURE = "de.kernrot.powerampache.ACTION_OPEN_FEATURE"
+        const val ACTION_QUICK_PLAY = "de.kernrot.powerampache.ACTION_QUICK_PLAY"
+        const val ACTION_PLAY_PAUSE = "de.kernrot.powerampache.ACTION_PLAY_PAUSE"
+        const val ACTION_NEXT = "de.kernrot.powerampache.ACTION_NEXT"
+        const val ACTION_PREVIOUS = "de.kernrot.powerampache.ACTION_PREVIOUS"
+        const val EXTRA_FEATURE = "feature"
     }
 }
 

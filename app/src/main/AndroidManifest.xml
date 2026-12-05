@@ -58,6 +58,9 @@
             <meta-data
                 android:name="distractionOptimized"
                 android:value="true" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -66,6 +69,12 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <action android:name="de.kernrot.powerampache.ACTION_SEARCH" />
+                <action android:name="de.kernrot.powerampache.ACTION_OPEN_FEATURE" />
+                <action android:name="de.kernrot.powerampache.ACTION_QUICK_PLAY" />
+                <action android:name="de.kernrot.powerampache.ACTION_PLAY_PAUSE" />
+                <action android:name="de.kernrot.powerampache.ACTION_NEXT" />
+                <action android:name="de.kernrot.powerampache.ACTION_PREVIOUS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter

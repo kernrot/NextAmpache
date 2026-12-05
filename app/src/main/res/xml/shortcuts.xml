@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Play music, artist, album, or song via Gemini / Google Assistant -->
+    <capability android:name="actions.intent.PLAY_MEDIA">
+        <intent
+            android:action="android.media.action.MEDIA_PLAY_FROM_SEARCH"
+            android:targetPackage="de.kernrot.powerampache.AAOS"
+            android:targetClass="luci.sixsixsix.powerampache2.presentation.MainActivity">
+            <parameter
+                android:name="media.name"
+                android:key="query" />
+            <parameter
+                android:name="media.artist.name"
+                android:key="android.intent.extra.artist" />
+            <parameter
+                android:name="media.album.name"
+                android:key="android.intent.extra.album" />
+        </intent>
+    </capability>
+
+    <!-- Search library via Gemini / Google Assistant -->
+    <capability android:name="actions.intent.GET_THING">
+        <intent
+            android:action="de.kernrot.powerampache.ACTION_SEARCH"
+            android:targetPackage="de.kernrot.powerampache.AAOS"
+            android:targetClass="luci.sixsixsix.powerampache2.presentation.MainActivity">
+            <parameter
+                android:name="thing.name"
+                android:key="query" />
+        </intent>
+    </capability>
+
+    <!-- Open in-app sections (playlist, search, player, quick play) -->
+    <capability android:name="actions.intent.OPEN_APP_FEATURE">
+        <intent
+            android:action="de.kernrot.powerampache.ACTION_OPEN_FEATURE"
+            android:targetPackage="de.kernrot.powerampache.AAOS"
+            android:targetClass="luci.sixsixsix.powerampache2.presentation.MainActivity">
+            <parameter
+                android:name="feature"
+                android:key="feature" />
+        </intent>
+    </capability>
+
+    <!-- Static shortcut: Quick Play -->
+    <shortcut
+        android:shortcutId="quick_play"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/quick_play_title"
+        android:shortcutLongLabel="@string/quick_play_title">
+        <intent
+            android:action="de.kernrot.powerampache.ACTION_QUICK_PLAY"
+            android:targetPackage="de.kernrot.powerampache.AAOS"
+            android:targetClass="luci.sixsixsix.powerampache2.presentation.MainActivity" />
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="quick_play" />
+        </capability-binding>
+    </shortcut>
+
+    <!-- Static shortcut: Playlist (Queue) -->
+    <shortcut
+        android:shortcutId="open_playlist"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/queue"
+        android:shortcutLongLabel="@string/queue">
+        <intent
+            android:action="de.kernrot.powerampache.ACTION_OPEN_FEATURE"
+            android:targetPackage="de.kernrot.powerampache.AAOS"
+            android:targetClass="luci.sixsixsix.powerampache2.presentation.MainActivity">
+            <extra
+                android:name="feature"
+                android:value="playlist" />
+        </intent>
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="playlist" />
+        </capability-binding>
+    </shortcut>
+
+</shortcuts>
