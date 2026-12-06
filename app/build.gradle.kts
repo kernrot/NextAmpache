@@ -173,8 +173,13 @@ android {
 
             resValue("string", "build_type", "Release")
 
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             vcsInfo.include = false
+
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

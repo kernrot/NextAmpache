@@ -23,6 +23,7 @@ This repository is a streamlined Android Automotive OS (AAOS) fork of [icefields
 - **Streaming-Only Architecture:** Podcasts, episodes, offline mode, and song downloads are completely removed across `domain`, `data-ampache`, and `app` (Room schema v88 with auto-migration dropping `DownloadedSongEntity`).
 - **Self-Contained Theming:** `PowerAmpache2Theme` is incorporated directly into `:app` (no external git submodule) and follows the system Dark/Light theme by default (`System`, `Dark`, and `Light`; Material You dynamic colors removed).
 - **Removed Share and Deep-Link Handling:** Removed the `https://power.ampache.dev/share` and `ampache://share` deep-link intent filters along with in-app Share dialogs, buttons, and `ShareManagerImpl` for a cleaner in-car experience.
+- **Release Optimization:** Enabled R8 code minification, resource shrinking, `proguard.map` bundling, and `SYMBOL_TABLE` native debug symbol configuration for smaller release bundles and deobfuscated Play Console stack traces.
 
 ---
 

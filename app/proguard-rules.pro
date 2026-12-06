@@ -12,9 +12,8 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve source file and line numbers for Play Console stack traces.
+-keepattributes SourceFile,LineNumberTable
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
@@ -139,3 +138,6 @@
 
 -keep class com.ramcosta.composedestinations.generated.** { *; }
 -keep class luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.CheckCustomStoragePermissionDialogKt { *; }
+-keep class luci.sixsixsix.powerampache2.domain.models.** { *; }
+-keep class luci.sixsixsix.powerampache2.data.remote.dto.** { *; }
+-keep class luci.sixsixsix.powerampache2.player.ArtworkContentProvider { *; }
