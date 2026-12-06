@@ -49,7 +49,6 @@ import luci.sixsixsix.mrlog.L
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.isUserOwner
-import luci.sixsixsix.powerampache2.common.shareLink
 import luci.sixsixsix.powerampache2.common.toDurationString
 import luci.sixsixsix.powerampache2.domain.PlaylistsRepository
 import luci.sixsixsix.powerampache2.domain.SongsRepository
@@ -151,8 +150,6 @@ class PlaylistDetailViewModel @Inject constructor(
             }
             is PlaylistDetailEvent.Fetch ->
                 fetchPlaylistSongs(event.playlist)
-            PlaylistDetailEvent.OnSharePlaylist ->
-                sharePlaylist(playlistId = playlistStateFlow.value.id)
             PlaylistDetailEvent.OnToggleSort -> viewModelScope.launch {
                 if (state.isNotStatPlaylist) {
                     // if not a stat playlist change global sort
@@ -242,18 +239,6 @@ class PlaylistDetailViewModel @Inject constructor(
                     is Resource.Loading -> state = state.copy(isLikeLoading = result.isLoading)
                 }
             }
-    }
-
-    private fun sharePlaylist(playlistId: String) = viewModelScope.launch {
-        playlistsRepository.getPlaylistShareLink(playlistId).collect { result ->
-            when (result) {
-                is Resource.Success -> result.data?.let {
-                    application.shareLink(it)
-                }
-                is Resource.Error -> { }
-                is Resource.Loading -> { }
-            }
-        }
     }
 
     fun generateBackgrounds(): Pair<String, String> =

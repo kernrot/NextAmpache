@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -107,12 +106,6 @@ fun SongDropDownMenu(
                 iconImageVector = Icons.Default.Audiotrack
             ) {
                 songItemEventListener(SongItemEvent.GO_TO_ARTIST)
-            }
-            SongDropDownMenuItem(
-                text = R.string.dropdownMenu_item_share,
-                iconImageVector = Icons.Default.Share
-            ) {
-                songItemEventListener(SongItemEvent.SHARE_SONG)
             }
             SongDropDownMenuItem(
                 text = R.string.dropdownMenu_item_song_info,

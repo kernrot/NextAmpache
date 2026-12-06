@@ -74,7 +74,6 @@ import luci.sixsixsix.powerampache2.presentation.common.LikeButton
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogOpen
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogViewModel
-import luci.sixsixsix.powerampache2.presentation.dialogs.ShareDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.InfoDialogSong
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.navigation.Ampache2NavGraphs
@@ -115,25 +114,6 @@ fun SongDetailContent(
             InfoDialogSong(song = song, pluginSong) {
                 infoDialogOpen = false
             }
-        }
-    }
-
-    var songToShare: SongUI? by remember { mutableStateOf(null) }
-    AnimatedVisibility(songToShare != null) {
-        songToShare?.let { songS ->
-            ShareDialog(
-                onShareWeb = {
-                    mainViewModel.onEvent(MainEvent.OnShareSongWebUrl(songS))
-                    songToShare = null
-                },
-                onSharePowerAmpache = {
-                    mainViewModel.onEvent(MainEvent.OnShareSong(songS))
-                    songToShare = null
-                },
-                onDismissRequest = {
-                    songToShare = null
-                }
-            )
         }
     }
 

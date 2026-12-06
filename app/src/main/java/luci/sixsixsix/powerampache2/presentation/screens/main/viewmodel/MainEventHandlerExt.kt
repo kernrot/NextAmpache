@@ -91,12 +91,6 @@ fun MainViewModel.handleEvent(event: MainEvent, context: Context) {
         is MainEvent.OnAddSongToQueue ->
             playlistManager.addToCurrentQueue(event.song)
         is MainEvent.OnAddSongToPlaylist -> {}
-        is MainEvent.OnShareSong -> viewModelScope.launch {
-            shareManager.shareSongDeepLink(context, event.song.toSong())
-        }
-        is MainEvent.OnShareSongWebUrl -> viewModelScope.launch {
-            shareManager.shareSongWeb(context, event.song.toSong())
-        }
         is MainEvent.Repeat -> viewModelScope.launch {
             val nextRepeatMode = nextRepeatMode()
             simpleMediaServiceHandler.onPlayerEvent(RepeatToggle(nextRepeatMode))

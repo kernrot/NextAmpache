@@ -26,9 +26,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddBox
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -81,17 +78,6 @@ fun AlbumInfoButtonsRow(
 
         ShuffleToggleButton(isGlobalShuffleOn = isGlobalShuffleOn) {
             eventListener(AlbumInfoViewEvents.SHUFFLE_PLAY_ALBUM)
-        }
-
-        IconButton(
-            onClick = {
-                eventListener(AlbumInfoViewEvents.SHARE_ALBUM)
-            }) {
-            Icon(
-                imageVector = Icons.Outlined.Share,
-                contentDescription = "Share",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

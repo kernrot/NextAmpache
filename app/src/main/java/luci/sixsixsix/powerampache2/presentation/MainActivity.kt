@@ -60,7 +60,6 @@ import kotlinx.coroutines.launch
 import luci.sixsixsix.mrlog.L
 import luci.sixsixsix.powerampache2.common.RandomThemeBackgroundColour
 import luci.sixsixsix.powerampache2.domain.models.settings.PowerAmpTheme
-import luci.sixsixsix.powerampache2.domain.utils.ShareManager.Companion.parseDeepLinkIntent
 import luci.sixsixsix.powerampache2.presentation.screens.main.AuthViewModel
 import luci.sixsixsix.powerampache2.presentation.screens.main.MainScreen
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent
@@ -240,19 +239,6 @@ class MainActivity : ComponentActivity() {
             }
             ACTION_PREVIOUS -> {
                 mainViewModel.onEvent(MainEvent.SkipPrevious)
-                setIntent(Intent())
-            }
-            else -> {
-                // TODO find out the action and wait for login complete as above
-                //  this code still contains a hack in the view model, using a delay instead of waiting for autologin
-                // parse deep link
-                parseDeepLinkIntent(intent) { type, id, title, artist, webLink ->
-                    try {
-                        mainViewModel.onDeepLink(type, id, title, artist, webLink)
-                    } catch (e: Exception) {
-                        L.e(e)
-                    }
-                }
                 setIntent(Intent())
             }
         }

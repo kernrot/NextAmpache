@@ -86,7 +86,6 @@ import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDia
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogOpen
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogViewModel
 import luci.sixsixsix.powerampache2.presentation.dialogs.EraseConfirmDialog
-import luci.sixsixsix.powerampache2.presentation.dialogs.ShareDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.InfoDialogSong
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.ShowSongInfoDialogOpen
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
@@ -190,25 +189,6 @@ fun PlaylistDetailScreen(
             InfoDialogSong(songToShow, showSongInfoDialog.songPlugin) {
                 showSongInfoDialog = ShowSongInfoDialogOpen(false, null)
             }
-        }
-    }
-
-    var songToShare: SongUI? by remember { mutableStateOf(null) }
-    AnimatedVisibility(songToShare != null) {
-        songToShare?.let { songS ->
-            ShareDialog(
-                onShareWeb = {
-                    mainViewModel.onEvent(MainEvent.OnShareSongWebUrl(songS))
-                    songToShare = null
-                },
-                onSharePowerAmpache = {
-                    mainViewModel.onEvent(MainEvent.OnShareSong(songS))
-                    songToShare = null
-                },
-                onDismissRequest = {
-                    songToShare = null
-                }
-            )
         }
     }
 
@@ -334,9 +314,6 @@ fun PlaylistDetailScreen(
                                     }
                                 }
 
-                                PlaylistInfoViewEvents.SHARE_PLAYLIST ->
-                                    viewModel.onEvent(PlaylistDetailEvent.OnSharePlaylist)
-
                                 PlaylistInfoViewEvents.SHUFFLE_PLAY_PLAYLIST -> {
                                     viewModel.onEvent(PlaylistDetailEvent.OnShufflePlaylistToggle)
                                 }
@@ -374,8 +351,6 @@ fun PlaylistDetailScreen(
                                         when(event) {
                                             SongItemEvent.PLAY_NEXT ->
                                                 mainViewModel.onEvent(MainEvent.OnAddSongToQueueNext(song))
-                                            SongItemEvent.SHARE_SONG ->
-                                                songToShare = song
                                             SongItemEvent.SHOW_SONG_INFO ->
                                                 showSongInfoDialog = ShowSongInfoDialogOpen(
                                                     isOpen = true, song = song)

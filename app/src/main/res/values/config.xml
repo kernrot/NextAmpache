@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name" translatable="false">NextAmpache</string>
     <string name="website" translatable="false">https://power.ampache.dev</string>
-    <string name="deepLink_host" translatable="false">power.ampache.dev</string>
 
     <string name="notification_channel_name" translatable="false">Music Channel</string>
 
@@ -12,8 +11,6 @@
     <string name="loginScreen_remote_server2" translatable="false">Remote Debug Server 2</string>
     <string name="loginScreen_remote_server3" translatable="false">Remote Debug Server 3</string>
     <string name="loginScreen_local_nextcloud" translatable="false">Local Nextcloud Server</string>
-    <string name="intent_filter_ampache_deeplink" translatable="false">Share with Power Ampache 2</string>
-    <string name="intent_filter_ampache_deeplink_https" translatable="false">Share with Power Ampache 2</string>
 
     <!-- untranslatable brand names -->
     <string name="sharing_provider_authority" translatable="false">de.kernrot.powerampache.next.provider</string>

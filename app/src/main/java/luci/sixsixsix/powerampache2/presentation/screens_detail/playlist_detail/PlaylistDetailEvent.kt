@@ -30,7 +30,6 @@ sealed class PlaylistDetailEvent {
     data class OnSongSelected(val song: SongUI): PlaylistDetailEvent()
     data object OnLikePlaylist: PlaylistDetailEvent()
     data object OnPlayPlaylist: PlaylistDetailEvent()
-    data object OnSharePlaylist: PlaylistDetailEvent()
     data object OnShufflePlaylist: PlaylistDetailEvent()
     data object OnShufflePlaylistToggle: PlaylistDetailEvent()
     data object OnToggleSort: PlaylistDetailEvent()

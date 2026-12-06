@@ -48,7 +48,6 @@ import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDia
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogOpen
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogViewModel
 import luci.sixsixsix.powerampache2.presentation.dialogs.EraseConfirmDialog
-import luci.sixsixsix.powerampache2.presentation.dialogs.ShareDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.InfoDialogSong
 import luci.sixsixsix.powerampache2.presentation.dialogs.info.ShowSongInfoDialogOpen
 import luci.sixsixsix.powerampache2.presentation.models.PlayableUI
@@ -113,26 +112,6 @@ fun QueueScreenContent(
         }
     }
 
-    var songToShare: SongUI? by remember { mutableStateOf(null) }
-    AnimatedVisibility(songToShare != null) {
-        songToShare?.let { songS ->
-            ShareDialog(
-                onShareWeb = {
-                    mainViewModel.onEvent(MainEvent.OnShareSongWebUrl(songS))
-                    songToShare = null
-                },
-                onSharePowerAmpache = {
-                    mainViewModel.onEvent(MainEvent.OnShareSong(songS))
-                    songToShare = null
-                },
-                onDismissRequest = {
-                    songToShare = null
-                }
-            )
-        }
-
-    }
-
     LazyColumn(modifier = modifier.fillMaxSize()) {
         itemsIndexed(
             items = queue,
@@ -147,8 +126,6 @@ fun QueueScreenContent(
                             when(event) {
                                 SongItemEvent.PLAY_NEXT ->
                                     mainViewModel.onEvent(MainEvent.OnAddSongToQueueNext(song))
-                                SongItemEvent.SHARE_SONG ->
-                                    songToShare = song
                                 SongItemEvent.SHOW_SONG_INFO ->
                                     showSongInfoDialog = ShowSongInfoDialogOpen(
                                         isOpen = true, song = song)

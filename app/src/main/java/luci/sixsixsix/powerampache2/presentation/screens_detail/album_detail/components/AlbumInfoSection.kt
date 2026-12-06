@@ -46,7 +46,6 @@ import luci.sixsixsix.powerampache2.presentation.common.MusicAttributeChips
 
 enum class AlbumInfoViewEvents {
     PLAY_ALBUM,
-    SHARE_ALBUM,
     SHUFFLE_PLAY_ALBUM,
     ADD_ALBUM_TO_PLAYLIST,
     FAVOURITE_ALBUM

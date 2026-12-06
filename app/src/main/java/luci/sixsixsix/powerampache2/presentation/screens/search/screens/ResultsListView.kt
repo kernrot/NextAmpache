@@ -132,8 +132,6 @@ private fun onSongItemEvent(
     when(event) {
         SongItemEvent.PLAY_NEXT ->
             onSongEvent(MainEvent.OnAddSongToQueueNext(song))
-        SongItemEvent.SHARE_SONG ->
-            onSongEvent(MainEvent.OnShareSong(song))
         SongItemEvent.SHOW_SONG_INFO ->
             onShowSongInfoDialog(song)
         SongItemEvent.GO_TO_ALBUM ->

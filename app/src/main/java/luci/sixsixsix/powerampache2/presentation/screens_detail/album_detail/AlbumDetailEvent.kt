@@ -27,7 +27,6 @@ sealed class AlbumDetailEvent {
     data class Fetch(val albumId: String): AlbumDetailEvent()
     data class OnSongSelected(val song: Song): AlbumDetailEvent()
     data object OnPlayAlbum: AlbumDetailEvent()
-    data object OnShareAlbum: AlbumDetailEvent()
     data object OnShuffleAlbum: AlbumDetailEvent()
     data object OnFavouriteAlbum: AlbumDetailEvent()
     data object OnShufflePlaylistToggle: AlbumDetailEvent()

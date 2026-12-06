@@ -1,5 +1,6 @@
 *.iml
 .gradle
+.kotlin/sessions/
 /local.properties
 /.idea/caches
 /.idea/libraries
@@ -9,6 +10,8 @@
 /.idea/assetWizardSettings.xml
 
 /*/tmp
+/app/tmp/
+/tmp/
 
 .DS_Store
 /build

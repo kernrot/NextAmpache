@@ -53,7 +53,6 @@ import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Constants.LOCAL_SCROBBLE_TIMEOUT_MS
 import luci.sixsixsix.powerampache2.common.Constants.PLAY_LOAD_TIMEOUT
 import luci.sixsixsix.powerampache2.common.Resource
-import luci.sixsixsix.powerampache2.common.shareLink
 import luci.sixsixsix.powerampache2.common.toPlayerMediaItem
 import luci.sixsixsix.powerampache2.domain.MusicRepository
 import luci.sixsixsix.powerampache2.domain.SongsRepository
@@ -64,7 +63,6 @@ import luci.sixsixsix.powerampache2.domain.usecase.SessionFlowUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.plugin.IsChromecastPluginInstalled
 import luci.sixsixsix.powerampache2.domain.usecase.plugin.SendQueueToChromecastUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.GetLocalSettingsUseCase
-import luci.sixsixsix.powerampache2.domain.utils.ShareManager
 import luci.sixsixsix.powerampache2.player.MusicController
 import luci.sixsixsix.powerampache2.player.MusicPlaylistManager
 import luci.sixsixsix.powerampache2.player.PlayableUriResolver
@@ -95,7 +93,6 @@ class MainViewModel @Inject constructor(
     val playableUriResolver: PlayableUriResolver,
     val voiceSearchPlaybackResolver: VoiceSearchPlaybackResolver,
     val simpleMediaServiceHandler: SimpleMediaServiceHandler,
-    val shareManager: ShareManager,
     val errorHandler: ErrorHandler,
     private val musicController: MusicController,
     savedStateHandle: SavedStateHandle
@@ -124,7 +121,6 @@ class MainViewModel @Inject constructor(
     private var playLoadingJob: Job? = null
     var searchJob: Job? = null
     private var scrobbleJob: Job? = null
-    private var deepLinkJob: Job? = null
 
     // TODO: there is no queue to restore! because the queue is in MusicPlaylistManager
     var restoredSong: PlayableUI? = null
@@ -226,56 +222,6 @@ class MainViewModel @Inject constructor(
                 is Resource.Loading -> state = state.copy(isLikeLoading = result.isLoading)
             }
         }
-    }
-
-    fun onDeepLink(type: String, id: String, title: String, artist: String, webLink: String) {
-        if (deepLinkJob == null) {
-            deepLinkJob = viewModelScope.launch {
-                // wait for a session
-                // TODO: is this the best way? (probably not)
-                sessionFlowUseCase().filterNotNull().first()
-                when (type) {
-                    "song" -> {
-
-                        // TODO: this is a hack! Wait for loading finished the proper way!
-                        delay(2000)
-
-                        withContext(Dispatchers.Main) {
-                            playDeepLinkedSong(id, title, artist, webLink)
-                        }
-                        deepLinkJob?.cancel()
-                        deepLinkJob = null
-                    }
-
-                    "album" -> {}
-                    "playlist" -> {}
-                    else -> {}
-                }
-            }
-        }
-    }
-
-    private suspend fun playDeepLinkedSong(id: String, title: String, artist: String, webLink: String) {
-        shareManager.fetchDeepLinkedSong(id, title, artist,
-            songCallback = {
-                onEvent(MainEvent.PlaySongAddToQueueTop(
-                    song = it.toSongUI(false),
-                    songList = currentQueue().value)
-                )},
-            songsCallback = {
-                onEvent(MainEvent.AddSongsToQueueAndPlayShuffled(
-                    songList = it.toSongUI { false }
-                ))},
-            errorCallback = {
-                weakContext.get()?.let { context ->
-                    if (webLink.isNotBlank()) {
-                        context.shareLink(webLink)
-                    } else {
-                        Toast.makeText(context, context.getString(R.string.share_song_cannot_find), Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
-        )
     }
 
     fun logout() {

@@ -17,11 +17,12 @@ This repository is a streamlined Android Automotive OS (AAOS) fork of [icefields
 - **Reduced Top-Bar Clutter:** Removed redundant Search, Queue, and Quick Play icons from the top app bar.
 - **Mutually Exclusive Context Views:** Opening Search, Playlist/Queue, or Song/Artist/Album info automatically closes any other open context view so only one overlay is active at a time.
 - **Unified Media Info Dialogs:** `MediaInfoDialogContainer` unifies Song, Artist, and Album info dialogs with a compact header, type badge, close button, and structured tonal section cards.
-- **Consistent UI Scaling / DPI (`100%`–`200%`):** Configurable AAOS UI scaling applies across the main UI, separate popup and dialog windows (expanded search bar, search results, info/share/playlist/confirmation dialogs, dropdown menus), and all `fontDimensionResource` text labels (including search genre tiles).
+- **Consistent UI Scaling / DPI (`100%`–`200%`):** Configurable AAOS UI scaling applies across the main UI, separate popup and dialog windows (expanded search bar, search results, info/playlist/confirmation dialogs, dropdown menus), and all `fontDimensionResource` text labels (including search genre tiles).
 
 #### Other Changes
 - **Streaming-Only Architecture:** Podcasts, episodes, offline mode, and song downloads are completely removed across `domain`, `data-ampache`, and `app` (Room schema v88 with auto-migration dropping `DownloadedSongEntity`).
 - **Self-Contained Theming:** `PowerAmpache2Theme` is incorporated directly into `:app` (no external git submodule) and follows the system Dark/Light theme by default (`System`, `Dark`, and `Light`; Material You dynamic colors removed).
+- **Removed Share and Deep-Link Handling:** Removed the `https://power.ampache.dev/share` and `ampache://share` deep-link intent filters along with in-app Share dialogs, buttons, and `ShareManagerImpl` for a cleaner in-car experience.
 
 ---
 

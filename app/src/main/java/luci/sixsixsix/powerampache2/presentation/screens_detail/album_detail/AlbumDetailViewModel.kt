@@ -45,7 +45,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import luci.sixsixsix.mrlog.L
 import luci.sixsixsix.powerampache2.common.Resource
-import luci.sixsixsix.powerampache2.common.shareLink
 import luci.sixsixsix.powerampache2.domain.AlbumsRepository
 import luci.sixsixsix.powerampache2.domain.SongsRepository
 import luci.sixsixsix.powerampache2.domain.errors.ErrorHandler
@@ -105,8 +104,6 @@ class AlbumDetailViewModel @Inject constructor(
             }
             is AlbumDetailEvent.OnSongSelected -> { }
             is AlbumDetailEvent.OnPlayAlbum -> { }
-            AlbumDetailEvent.OnShareAlbum ->
-                shareAlbum(albumStateFlow.value.id)
             AlbumDetailEvent.OnShuffleAlbum -> { }
             AlbumDetailEvent.OnFavouriteAlbum -> favouriteAlbum()
             AlbumDetailEvent.OnShufflePlaylistToggle -> viewModelScope.launch {
@@ -201,18 +198,6 @@ class AlbumDetailViewModel @Inject constructor(
                         is Resource.Loading -> state = state.copy(isLoading = result.isLoading)
                     }
                 }
-        }
-    }
-
-    private fun shareAlbum(albumId: String) = viewModelScope.launch {
-        albumsRepository.getAlbumShareLink(albumId).collect { result ->
-            when (result) {
-                is Resource.Success -> result.data?.let {
-                    application.shareLink(it)
-                }
-                is Resource.Error -> { }
-                is Resource.Loading -> { }
-            }
         }
     }
 

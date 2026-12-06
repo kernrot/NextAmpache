@@ -50,7 +50,6 @@ import luci.sixsixsix.powerampache2.presentation.models.SongUI
 
 enum class PlaylistInfoViewEvents {
     PLAY_PLAYLIST,
-    SHARE_PLAYLIST,
     SHUFFLE_PLAY_PLAYLIST,
     LIKE_PLAYLIST,
     ADD_PLAYLIST_TO_PLAYLIST

@@ -47,8 +47,6 @@ sealed class MainEvent {
     data class OnAddSongToQueue(val song: PlayableUI): MainEvent()
     data class OnAddSongToPlaylist(val song: SongUI): MainEvent()
     data class OnAddSongToQueueNext(val song: PlayableUI): MainEvent()
-    data class OnShareSong(val song: SongUI): MainEvent()
-    data class OnShareSongWebUrl(val song: SongUI): MainEvent()
     data class OnRateSong(val song: SongUI, val rate: Int): MainEvent()
     data object OnFabPress: MainEvent()
     data object OnCastPress: MainEvent()
