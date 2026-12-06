@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.data.local.MusicDatabase
 import luci.sixsixsix.powerampache2.data.local.datasource.AlbumsDbDataSourceImpl
@@ -125,7 +125,7 @@ class ArtistsRepositoryImpl @Inject constructor(
             fetchAlbumsWithArtist = fetchAlbumsWithArtist
         ) { albums ->
             CoroutineScope(Dispatchers.IO).launch {
-                L("aaaa saveAlbumsToDb ${albums.size}")
+                Log.d("ArtistsRepositoryImpl", "aaaa saveAlbumsToDb ${albums.size}")
                 albumsDbDataSource.saveAlbumsToDb(username = cred.username, serverUrl = cred.serverUrl, albums)
             }
         }

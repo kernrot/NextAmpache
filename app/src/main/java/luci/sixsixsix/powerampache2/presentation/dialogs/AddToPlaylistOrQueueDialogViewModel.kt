@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.isUserOwner
 import luci.sixsixsix.powerampache2.domain.PlaylistsRepository
@@ -101,13 +101,13 @@ class AddToPlaylistOrQueueDialogViewModel @Inject constructor(
                     when (result) {
                         is Resource.Success -> {
                             result.data?.let {
-                                L("viewmodel.getPlaylists playlists:", it.size)
+                                Log.d("AddToPlaylistOrQueueDialogViewModel", listOf<Any?>("viewmodel.getPlaylists playlists:", it.size).joinToString(" "))
                             }
                             isEndOfDataReached = (result.networkData?.isEmpty() == true && offset > 0)
-                            L("viewmodel.getPlaylists is bottom reached?", isEndOfDataReached, "offset", offset, "size of new array", result.networkData?.size)
+                            Log.d("AddToPlaylistOrQueueDialogViewModel", listOf<Any?>("viewmodel.getPlaylists is bottom reached?", isEndOfDataReached, "offset", offset, "size of new array", result.networkData?.size).joinToString(" "))
                         }
                         is Resource.Error -> {
-                            L("ERROR PlaylistsViewModel", result.exception)
+                            Log.d("AddToPlaylistOrQueueDialogViewModel", listOf<Any?>("ERROR PlaylistsViewModel", result.exception).joinToString(" "))
                         }
                         is Resource.Loading -> {
                             state = state.copy(isLoading = result.isLoading)

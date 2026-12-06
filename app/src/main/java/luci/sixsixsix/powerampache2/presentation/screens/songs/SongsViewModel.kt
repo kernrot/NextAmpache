@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.domain.usecase.songs.GetSongsUseCase
 import luci.sixsixsix.powerampache2.presentation.models.toSongUI
@@ -23,18 +23,18 @@ class SongsViewModel @Inject constructor(
     var state by mutableStateOf(SongsState())
 
     init {
-        L("SongsListScreen")
+        Log.d("SongsViewModel", "SongsListScreen")
         getSongs()
     }
 
     fun onEvent(event: SongsEvent) {
         when(event) {
             is SongsEvent.Refresh -> {
-                L("Refresh")
+                Log.d("SongsViewModel", "Refresh")
                 getSongs(fetchRemote = true, refresh = true)
             }
             is SongsEvent.OnSearchQueryChange -> {
-                L("SongsEvent.OnSearchQueryChange")
+                Log.d("SongsViewModel", "SongsEvent.OnSearchQueryChange")
                 // force refresh when deleting the search query
                 // start a search only if the new query is different from the previous
                 // TODO: invert the check to avoid empty if body
@@ -46,7 +46,7 @@ class SongsViewModel @Inject constructor(
             }
 
             is SongsEvent.OnSongSelected -> {
-                L("SongsEvent.OnSongSelected", event.song)
+                Log.d("SongsViewModel", listOf<Any?>("SongsEvent.OnSongSelected", event.song).joinToString(" "))
                 //playlistManager.addToCurrentQueueUpdateTopSong(event.song, state.getSongList())
             }
         }
@@ -65,14 +65,13 @@ class SongsViewModel @Inject constructor(
                         is Resource.Success -> {
                             result.data?.let { songs ->
                                 state = state.copy(songs = songs.toSongUI { false })
-                                L("viewmodel.getSongs SONGS size at the end",
-                                    state.songs.size)
+                                Log.d("SongsViewModel", listOf<Any?>("viewmodel.getSongs SONGS size at the end", state.songs.size).joinToString(" "))
                             }
                         }
 
                         is Resource.Error -> {
                             state = state.copy(isFetchingMore = false, isLoading = false)
-                            L("ERROR SongsViewModel.getSongs ${result.exception}")
+                            Log.d("SongsViewModel", "ERROR SongsViewModel.getSongs ${result.exception}")
                         }
                         is Resource.Loading -> {
                             state = state.copy(isLoading = result.isLoading)

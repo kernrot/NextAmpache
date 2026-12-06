@@ -93,7 +93,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideImageLoader(imageLoaderProvider: ImageLoader.Builder) = imageLoaderProvider
+    fun provideImageLoader(imageLoaderProvider: ImageLoader.Builder): ImageLoader = imageLoaderProvider
         //.placeholder(R.drawable.placeholder_album_transp)
         .fallback(R.drawable.placeholder_album_transp)
         //.error(R.drawable.placeholder_album)

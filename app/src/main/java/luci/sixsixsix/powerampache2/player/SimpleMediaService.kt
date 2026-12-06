@@ -32,7 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import javax.inject.Inject
 
@@ -57,7 +57,7 @@ class SimpleMediaService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
-        L("SERVICE- onCreate")
+        Log.d("SimpleMediaService", "SERVICE- onCreate")
         mediaLibrarySession = MediaLibrarySession.Builder(
             this,
             playerManager.player,
@@ -86,7 +86,7 @@ class SimpleMediaService : MediaLibraryService() {
 
     override fun onDestroy() {
         super.onDestroy()
-        L("SERVICE- DESTROY")
+        Log.d("SimpleMediaService", "SERVICE- DESTROY")
         serviceScope.cancel()
         if (::mediaLibrarySession.isInitialized) {
             mediaLibrarySession.run {
@@ -97,7 +97,7 @@ class SimpleMediaService : MediaLibraryService() {
                 try {
                     playerManager.releasePlayer()
                 } catch (e: Exception) {
-                    L(e)
+                    Log.d("SimpleMediaService", (e).toString())
                 }
                 release()
             }

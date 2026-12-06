@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Pa2Config
 import luci.sixsixsix.powerampache2.domain.common.Constants
 import luci.sixsixsix.powerampache2.common.Resource
@@ -144,14 +144,14 @@ class MusicRepositoryImpl @Inject constructor(
             try {
                 return api.getConfig(configUrl).toPa2Config(configProvider)
             } catch (e: Exception) {
-                L.d("Local config not available at $configUrl: ${e.message}")
+                Log.d("MusicRepositoryImpl", "Local config not available at $configUrl: ${e.message}")
             }
         }
 
         try {
             return api.getConfig(configProvider.CONFIG_URL).toPa2Config(configProvider)
         } catch (e: Exception) {
-            L.d("Remote config not available at ${configProvider.CONFIG_URL}: ${e.message}")
+            Log.d("MusicRepositoryImpl", "Remote config not available at ${configProvider.CONFIG_URL}: ${e.message}")
         }
 
         return configProvider.defaultPa2Config()
@@ -188,12 +188,12 @@ class MusicRepositoryImpl @Inject constructor(
             if(serverInfoStateFlow.value.isNextcloud == false) {
                 if (se.clean.isAfter(previousCleanDate)) {
                     dao.clearCachedLibraryData()
-                    L("aaaa clearing data! ${se.clean} ${previousCleanDate}")
+                    Log.d("MusicRepositoryImpl", "aaaa clearing data! ${se.clean} ${previousCleanDate}")
                 }
             } else if(serverInfoStateFlow.value.isNextcloud == true) {
                 // NEXTCLOUD is not returning valid dates for clean, use update instead
                 if (se.update.isAfter(previousUpdateDate)) {
-                    L("aaaa clearing data! ${se.update} ${previousUpdateDate}")
+                    Log.d("MusicRepositoryImpl", "aaaa clearing data! ${se.update} ${previousUpdateDate}")
                     dao.clearCachedLibraryData()
                 }
             }
@@ -235,7 +235,7 @@ class MusicRepositoryImpl @Inject constructor(
                     pingResponse.toSession(dateMapper)
                     // TODO Check connection error before making this call crash into the try-catch
                 } catch (e: Exception) {
-                    L("aaaa clear session, set the session to null ssss ping()")
+                    Log.d("MusicRepositoryImpl", "aaaa clear session, set the session to null ssss ping()")
                     clearSession()
                     null
                 } ?.let { se ->
@@ -248,7 +248,7 @@ class MusicRepositoryImpl @Inject constructor(
 
             // server info always available
             val servInfo = pingResponse.toServerInfo()
-            L("aaaa setting live data for server info ${servInfo.version}")
+            Log.d("MusicRepositoryImpl", "aaaa setting live data for server info ${servInfo.version}")
             updateServerInfo(servInfo)
             Resource.Success(Pair(servInfo, getSession()))
         } catch (e: IOException) {
@@ -295,7 +295,7 @@ class MusicRepositoryImpl @Inject constructor(
             serverUrl = serverUrl/*.lowercase()*/,
             authToken = authToken
         )
-        L("authorize CREDENTIALS ${getCredentials()}")
+        Log.d("MusicRepositoryImpl", "authorize CREDENTIALS ${getCredentials()}")
         val auth = tryAuthorize(usernameLow, sha256password, authToken, force)
         emit(Resource.Success(auth))
         emit(Resource.Loading(false))
@@ -319,7 +319,7 @@ class MusicRepositoryImpl @Inject constructor(
                 }
             auth.error?.let { throw (MusicException(it.toError())) }
             auth.auth?.let {
-                L("NEW auth $auth")
+                Log.d("MusicRepositoryImpl", "NEW auth $auth")
                 auth.toSession(dateMapper).also { sess ->
                     setSession(sess)
                 }

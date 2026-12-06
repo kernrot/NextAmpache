@@ -113,7 +113,7 @@ fun Context.openLinkInBrowser(link: String) =
 fun Context.exportSong(mimeType: String?, offlineUri: String) {
     val fileWithinAppDir = File(offlineUri)
     val fileUri = FileProvider.getUriForFile(this,
-        getString(R.string.sharing_provider_authority),
+        "$packageName.provider",
         fileWithinAppDir
     )
 
@@ -189,7 +189,7 @@ fun Context.exportAndShareRoomDb(dbName: String = "musicdb.db") {
 
         val uri = FileProvider.getUriForFile(
             this,
-            getString(R.string.sharing_provider_authority),
+            "$packageName.provider",
             exportedFile
         )
 

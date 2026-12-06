@@ -29,7 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.domain.SleepTimerEventBus
 import luci.sixsixsix.powerampache2.domain.errors.ErrorHandler
 import luci.sixsixsix.powerampache2.domain.usecase.PingUseCase
@@ -60,14 +60,14 @@ class AlarmReceiver: BroadcastReceiver() {
 
             when(intent?.action) {
                 ACTION_SLEEP_TIMER -> {
-                    L("aaaa SLEEP TIMER TRIGGERED ----***------***-----")
+                    Log.d("AlarmReceiver", "aaaa SLEEP TIMER TRIGGERED ----***------***-----")
                     // TODO: check if the emitted event is not too old?
                     sleepTimerEventBus.emitSleepTimerExpired()
                 }
                 ACTION_PING -> performPing()
             }
         } catch (e: Exception) {
-            L.e(e)
+            Log.e("AlarmReceiver", (e).toString())
         }
     }
 
@@ -77,10 +77,10 @@ class AlarmReceiver: BroadcastReceiver() {
     private fun performPing() {
         pingJob?.cancel()
         pingJob = applicationCoroutineScope.launch {
-            L("PING from AlarmReceiver")
+            Log.d("AlarmReceiver", "PING from AlarmReceiver")
             val ping = pingUseCase()
             //errorHandler.logError(Gson().toJson(ping))
-            L(ping)
+            Log.d("AlarmReceiver", (ping).toString())
         }
     }
 }

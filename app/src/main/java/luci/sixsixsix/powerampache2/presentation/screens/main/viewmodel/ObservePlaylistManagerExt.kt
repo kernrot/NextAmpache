@@ -26,7 +26,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 
@@ -49,7 +49,7 @@ fun MainViewModel.observePlaylistManager() {
         errorHandler.logMessageUserReadableState.collectLatest { logMessageState ->
             logMessageState.logMessage?.let { logMessage ->
                 state = state.copy(errorMessage = logMessage)
-                L(logMessage)
+                Log.d("ObservePlaylistManagerExt", (logMessage).toString())
             }
         }
     }
@@ -62,7 +62,7 @@ fun MainViewModel.observePlaylistManager() {
             } else if (currentItem() == null) {
                 stopMusicService()
             }
-            L("**** observing playlist change queue (before Load song data) :", queue.size)
+            Log.d("ObservePlaylistManagerExt", listOf<Any?>("**** observing playlist change queue (before Load song data) :", queue.size).joinToString(" "))
             loadSongData()
         }
     }

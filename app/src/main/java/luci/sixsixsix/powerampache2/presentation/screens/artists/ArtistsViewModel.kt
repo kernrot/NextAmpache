@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.domain.usecase.artists.ArtistsUseCase
 import javax.inject.Inject
@@ -63,7 +63,7 @@ class ArtistsViewModel @Inject constructor(
             }
             is ArtistEvent.OnBottomListReached -> {
                 if (!state.isFetchingMore && !isEndOfDataReached) {
-                    L( "ArtistEvent.OnBottomListReached")
+                    Log.d("ArtistsViewModel", "ArtistEvent.OnBottomListReached")
                     state = state.copy(isFetchingMore = true)
                     getArtists(fetchRemote = true, offset = state.artists.size)
                 }
@@ -81,10 +81,10 @@ class ArtistsViewModel @Inject constructor(
                 is Resource.Success -> {
                     result.data?.let { artists ->
                         state = state.copy(artists = artists)
-                        L( "viewmodel.getArtists size ${state.artists.size}")
+                        Log.d("ArtistsViewModel", "viewmodel.getArtists size ${state.artists.size}")
                     }
                     isEndOfDataReached = (result.networkData.isNullOrEmpty() && offset > 0)
-                    L("viewmodel.getArtists is bottom reached? $isEndOfDataReached size of new network array ${result.networkData?.size}")
+                    Log.d("ArtistsViewModel", "viewmodel.getArtists is bottom reached? $isEndOfDataReached size of new network array ${result.networkData?.size}")
                 }
                 is Resource.Error -> {
                     // TODO set end of data list otherwise keeps fetching? do for other screens too

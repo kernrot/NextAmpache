@@ -6,7 +6,7 @@ import androidx.media3.common.MediaItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.toMediaItem
 import luci.sixsixsix.powerampache2.domain.AlbumsRepository
@@ -33,7 +33,7 @@ class VoiceSearchPlaybackResolver @Inject constructor(
         val albumExtra = extras?.getString(MediaStore.EXTRA_MEDIA_ALBUM)?.trim().orEmpty()
         val rawQuery = query?.trim().orEmpty()
 
-        L("VoiceSearch resolveSongs", "focus=$mediaFocus", "query=$rawQuery", "artist=$artistExtra", "title=$titleExtra", "album=$albumExtra")
+        Log.d("VoiceSearchPlaybackResolver", listOf<Any?>("VoiceSearch resolveSongs", "focus=$mediaFocus", "query=$rawQuery", "artist=$artistExtra", "title=$titleExtra", "album=$albumExtra").joinToString(" "))
 
         if (rawQuery.isBlank() && artistExtra.isBlank() && titleExtra.isBlank() && albumExtra.isBlank()) {
             return@withContext fetchQuickPlaySongs()
@@ -70,7 +70,7 @@ class VoiceSearchPlaybackResolver @Inject constructor(
         if (resolved.isNotEmpty()) {
             resolved
         } else {
-            L("VoiceSearch: no exact match for '$rawQuery', falling back to quick play")
+            Log.d("VoiceSearchPlaybackResolver", "VoiceSearch: no exact match for '$rawQuery', falling back to quick play")
             fetchQuickPlaySongs()
         }
     }

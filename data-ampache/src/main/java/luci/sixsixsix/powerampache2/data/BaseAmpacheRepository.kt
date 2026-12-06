@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.domain.common.processFlag
 import luci.sixsixsix.powerampache2.common.push
@@ -227,7 +227,7 @@ abstract class BaseAmpacheRepository(
     ): Boolean {
         val isDbEmpty = localData.isEmpty()
         if (!isDbEmpty) {
-            L("checkCachedData ${localData.size}")
+            Log.d("BaseAmpacheRepository", "checkCachedData ${localData.size}")
             fc.emit(Resource.Success(data = localData))
         }
         val shouldLoadCacheOnly = !isDbEmpty && !fetchRemote

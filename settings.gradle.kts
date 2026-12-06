@@ -20,6 +20,5 @@ rootProject.name = "Power Ampache 2"
 include(":app")
 include(":domain")
 include(":data-ampache")
-include(":MrLog")
 include(":CrashReportHandling")
 include(":errorlogger")

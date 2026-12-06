@@ -30,8 +30,7 @@ import android.os.*
 import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
-import luci.sixsixsix.mrlog.BuildConfig
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.domain.common.Constants.PLUGIN_CHROMECAST_ID
 import luci.sixsixsix.powerampache2.domain.common.Constants.PLUGIN_CHROMECAST_SERVICE_ID
 import luci.sixsixsix.powerampache2.domain.models.Song
@@ -122,7 +121,7 @@ class ChromecastPluginClient @Inject constructor(
             context.packageManager.getPackageInfo(PLUGIN_CHROMECAST_ID, 0)
             true
         } catch (e: PackageManager.NameNotFoundException) {
-            if (BuildConfig.DEBUG) { L("Chromecast Plugin not installed, caught ${e.localizedMessage}") }
+            Log.d("ChromecastPluginClient", "Chromecast Plugin not installed, caught ${e.localizedMessage}")
             false
         }
     }

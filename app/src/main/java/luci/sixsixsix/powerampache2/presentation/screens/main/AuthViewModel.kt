@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.disableSSLCertificateVerify
@@ -91,7 +91,7 @@ class AuthViewModel @Inject constructor(
     init {
         // sessionStateFlow starts with a null value, avoid showing login screen by setting loading to true
         state = state.copy(isLoading = sessionStateFlow.value == null)
-        L(sessionStateFlow.value, "ssss", state.savedSession)
+        Log.d("AuthViewModel", listOf<Any?>(sessionStateFlow.value, "ssss", state.savedSession).joinToString(" "))
 
         // Listen to changes of the session table from the database
         viewModelScope.launch {
@@ -177,7 +177,7 @@ class AuthViewModel @Inject constructor(
     private suspend fun autologin() = repository.autoLogin().collect { result ->
         when (result) {
             is Resource.Success -> result.data?.let { auth ->
-                L("AuthViewModel autologin", auth)
+                Log.d("AuthViewModel", listOf<Any?>("AuthViewModel autologin", auth).joinToString(" "))
                 // remove error messages after login
                 errorHandler.updateErrorLogMessage("")
                 _isLoginCompletedStateFlow.value = true

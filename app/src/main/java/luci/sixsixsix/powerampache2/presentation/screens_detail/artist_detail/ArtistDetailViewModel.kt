@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.delegates.FetchArtistSongsHandler
 import luci.sixsixsix.powerampache2.common.delegates.FetchArtistSongsHandlerImpl
@@ -133,7 +133,7 @@ class ArtistDetailViewModel @Inject constructor(
                         is Resource.Success -> {
                             result.data?.let { albums ->
                                 state = state.copy(albums = albums)
-                                L("viewmodel.getAlbumsFromArtist size ${result.data?.size} network: ${result.networkData?.size}")
+                                Log.d("ArtistDetailViewModel", "viewmodel.getAlbumsFromArtist size ${result.data?.size} network: ${result.networkData?.size}")
                             }
                         }
 
@@ -166,7 +166,7 @@ class ArtistDetailViewModel @Inject constructor(
                         is Resource.Success -> {
                             result.data?.let { artist ->
                                 state = state.copy(artist = artist)
-                                L("viewmodel.getArtist size ${result.data} network: ${result.networkData}")
+                                Log.d("ArtistDetailViewModel", "viewmodel.getArtist size ${result.data} network: ${result.networkData}")
                                 getArtistInfoFromPlugin(artist)
                             }
                         }

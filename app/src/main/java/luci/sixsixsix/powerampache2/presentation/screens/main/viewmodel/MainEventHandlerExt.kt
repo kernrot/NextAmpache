@@ -28,7 +28,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Constants.SEARCH_TIMEOUT
 import luci.sixsixsix.powerampache2.presentation.navigation.Ampache2NavGraphs
@@ -56,18 +56,18 @@ fun MainViewModel.handleEvent(event: MainEvent, context: Context) {
         }
         MainEvent.PlayPauseCurrent -> currentItem()?.let { song ->
             if (loadSongDataJob?.isActive == true) {
-                L( "MainEvent.PlayPauseCurrent", "loadSongDataJob?.isActive")
+                Log.d("MainEventHandlerExt", listOf<Any?>("MainEvent.PlayPauseCurrent", "loadSongDataJob?.isActive").joinToString(" "))
                 loadSongDataJob?.invokeOnCompletion { thr ->
                     thr?.let {
                         // an error has occurred waiting for job completion
                         logToErrorLogs(thr.stackTraceToString())
                     } ?: run {
-                        L( "MainEvent.PlayPauseCurrent", "invokeOnCompletion")
+                        Log.d("MainEventHandlerExt", listOf<Any?>("MainEvent.PlayPauseCurrent", "invokeOnCompletion").joinToString(" "))
                         playPauseSong()
                     }
                 }
             } else {
-                L( "MainEvent.PlayPauseCurrent", "play directly", song)
+                Log.d("MainEventHandlerExt", listOf<Any?>("MainEvent.PlayPauseCurrent", "play directly", song).joinToString(" "))
                 playPauseSong()
             }
         }
@@ -291,13 +291,13 @@ private fun MainViewModel.play(song: PlayableUI) {
             }
         }
     } else {
-        L( "MainEvent.Play", "play directly")
+        Log.d("MainEventHandlerExt", listOf<Any?>("MainEvent.Play", "play directly").joinToString(" "))
         playSongForce(song)
     }
 }
 
 private fun MainViewModel.playSongForce(song: PlayableUI) = viewModelScope.launch {
-    L( "MainEvent.Play", "playing song")
+    Log.d("MainEventHandlerExt", listOf<Any?>("MainEvent.Play", "playing song").joinToString(" "))
     try {
         simpleMediaServiceHandler.onPlayerEvent(
             ForcePlay(song.toPlayerMediaItem(playableUriResolver(song)), 0L)
@@ -308,13 +308,13 @@ private fun MainViewModel.playSongForce(song: PlayableUI) = viewModelScope.launc
     }
 
     stopPlayLoading()
-    L( "MainEvent.Play", "aaaa play song launched. After")
+    Log.d("MainEventHandlerExt", listOf<Any?>("MainEvent.Play", "aaaa play song launched. After").joinToString(" "))
 }
 
 private fun MainViewModel.playPauseSong() = viewModelScope.launch {
     startPlayLoading()
     startMusicServiceIfNecessary()
-    L( "MainEvent.Play", "playing song")
+    Log.d("MainEventHandlerExt", listOf<Any?>("MainEvent.Play", "playing song").joinToString(" "))
     try {
         simpleMediaServiceHandler.onPlayerEvent(PlayPause)
     } catch (e: Exception) {
@@ -322,5 +322,5 @@ private fun MainViewModel.playPauseSong() = viewModelScope.launch {
         logToErrorLogs(e.stackTraceToString())
     }
     stopPlayLoading()
-    L("aaaa", "after play pause")
+    Log.d("MainEventHandlerExt", listOf<Any?>("aaaa", "after play pause").joinToString(" "))
 }

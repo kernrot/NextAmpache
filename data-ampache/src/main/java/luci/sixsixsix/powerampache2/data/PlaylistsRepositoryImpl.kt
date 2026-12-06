@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.data.common.Constants.ADMIN_USERNAME
 import luci.sixsixsix.powerampache2.data.local.MusicDatabase
@@ -174,7 +174,7 @@ class PlaylistsRepositoryImpl @Inject constructor(
                         dao.insertPlaylists(userPlaylists)
                     }
             } catch (e: Exception) {
-                L.e(e)
+                Log.e("PlaylistsRepositoryImpl", (e).toString())
             }
         }
 
@@ -187,7 +187,7 @@ class PlaylistsRepositoryImpl @Inject constructor(
                         dao.insertPlaylists(userPlaylists)
                     }
             } catch (e: Exception) {
-                L.e(e)
+                Log.e("PlaylistsRepositoryImpl", (e).toString())
             }
         }
 
@@ -201,7 +201,7 @@ class PlaylistsRepositoryImpl @Inject constructor(
                         dao.insertPlaylists(userPlaylists)
                     }
             } catch (e: Exception) {
-                L.e(e)
+                Log.e("PlaylistsRepositoryImpl", (e).toString())
             }
         }
 
@@ -214,7 +214,7 @@ class PlaylistsRepositoryImpl @Inject constructor(
                         dao.insertPlaylists(userPlaylists)
                     }
             } catch (e: Exception) {
-                L.e(e)
+                Log.e("PlaylistsRepositoryImpl", (e).toString())
             }
         }
 
@@ -554,7 +554,7 @@ class PlaylistsRepositoryImpl @Inject constructor(
         // Get old version of the playlist
         val existingSongs = LinkedHashSet(playlistsDbDataSource.getSongsFromPlaylist(playlist))
             .ifEmpty {
-                L.e("addSongsToPlaylist() list of songs from db is empty")
+                Log.e("PlaylistsRepositoryImpl", "addSongsToPlaylist() list of songs from db is empty")
                 // if playlist not stored locally, fetch a new version
                 val response = api.getSongsFromPlaylist(authToken(), albumId = playlist.id)
                 response.error?.let { throw(MusicException(it.toError())) }
@@ -566,7 +566,7 @@ class PlaylistsRepositoryImpl @Inject constructor(
         val playlistEdited = try {
             editPlaylistNewApi(playlist = playlist, songList = existingPlusNewSongs)
         } catch (e: Exception) {
-            L.e(e)
+            Log.e("PlaylistsRepositoryImpl", (e).toString())
             // fallback to old method, add one by one, only new songs (use songsToAdd)
             val songsToAdd = ArrayList(newSongs).apply {
                 // remove all existing songs from new songs to add to the playlist
@@ -592,7 +592,7 @@ class PlaylistsRepositoryImpl @Inject constructor(
             try {
                 addSingleSongToPlaylist(playlistId = playlist.id, songId = song.mediaId)
             } catch (e: Exception) {
-                L.e(e)
+                Log.e("PlaylistsRepositoryImpl", (e).toString())
                 // TODO handle error
             }
         }

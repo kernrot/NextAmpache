@@ -34,7 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.domain.usecase.settings.SleepTimerEndTimestampFlow
 import luci.sixsixsix.powerampache2.domain.usecase.settings.SleepTimerResetUseCase
 import luci.sixsixsix.powerampache2.domain.usecase.settings.SleepTimerSetEndTimestampUseCase
@@ -75,7 +75,7 @@ class PingScheduler @Inject constructor(
                             alarmManager.cancel(sleepTimerPendingIntent)
                         }
                     } catch (e: Exception) {
-                        L.e(e)
+                        Log.e("PingScheduler", (e).toString())
                     }
                 }
         }
@@ -98,7 +98,7 @@ class PingScheduler @Inject constructor(
     )
 
     override fun schedule() {
-        L("schedule alarm ping")
+        Log.d("PingScheduler", "schedule alarm ping")
         if (isPingScheduled) return
 
         alarmManager.setInexactRepeating(
@@ -118,7 +118,7 @@ class PingScheduler @Inject constructor(
         sleepTimerSetJob = applicationCoroutineScope.launch {
             delay(2000)
             alarmManager.cancel(sleepTimerPendingIntent)
-            L("aaaa Sleep timer set")
+            Log.d("PingScheduler", "aaaa Sleep timer set")
 
             val millis = (minutesInterval * 60L) * 1000L
             val now = System.currentTimeMillis()

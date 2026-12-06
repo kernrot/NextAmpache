@@ -42,7 +42,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Constants.SERVICE_STOP_TIMEOUT
 import luci.sixsixsix.powerampache2.domain.SleepTimerEventBus
 import luci.sixsixsix.powerampache2.domain.common.WeakContext
@@ -145,7 +145,7 @@ class MusicController @Inject constructor(
                 try {
                     controller = controllerFuture?.get()
                 } catch (e: Exception) {
-                    L.e(e, "Failed to get MediaController")
+                    Log.e("MusicController", listOf<Any?>(e, "Failed to get MediaController").joinToString(" "))
                 }
             },
             ContextCompat.getMainExecutor(context)
@@ -164,19 +164,19 @@ class MusicController @Inject constructor(
 
     @OptIn(UnstableApi::class)
     fun stopService() {
-        L("SERVICE- stopMusicService isRunning: ${SimpleMediaService.isRunning}")
+        Log.d("MusicController", "SERVICE- stopMusicService isRunning: ${SimpleMediaService.isRunning}")
 
         if (!SimpleMediaService.isRunning) return
         releaseController()
 
         weakContext.get()?.applicationContext?.let { applicationContext ->
             try {
-                L("SERVICE- stopMusicService")
+                Log.d("MusicController", "SERVICE- stopMusicService")
                 applicationContext.stopService(serviceIntent)
                 startMusicServiceCalled = false
             } catch (e: Exception) {
                 startMusicServiceCalled = false
-                L.e(e, "SERVICE-")
+                Log.e("MusicController", listOf<Any?>(e, "SERVICE-").joinToString(" "))
             }
         }
     }
@@ -200,7 +200,7 @@ class MusicController @Inject constructor(
             errorHandler.resetMessages()
             stopMusicService()
         } catch (e: Exception) {
-            L.e(e)
+            Log.e("MusicController", (e).toString())
         }
     }
 

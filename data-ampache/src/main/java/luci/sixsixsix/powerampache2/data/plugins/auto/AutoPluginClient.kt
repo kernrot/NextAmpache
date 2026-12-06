@@ -23,8 +23,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import luci.sixsixsix.mrlog.BuildConfig
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.data.plugins.ACTION_ALBUMS
 import luci.sixsixsix.powerampache2.data.plugins.ACTION_ARTISTS
@@ -273,7 +272,7 @@ class AutoPluginClient @Inject constructor(
         try {
             serviceMessenger?.send(registerMsg)
         } catch (e: RemoteException) {
-            L.e(e.stackTraceToString())
+            Log.e("AutoPluginClient", (e.stackTraceToString()).toString())
             e.printStackTrace()
         }
     }
@@ -388,7 +387,7 @@ class AutoPluginClient @Inject constructor(
                 }
             }
         } ?: run {
-            L.e("aaaa sendDataToPlugin timeout")
+            Log.e("AutoPluginClient", "aaaa sendDataToPlugin timeout")
             false
         }
     }
@@ -404,7 +403,7 @@ class AutoPluginClient @Inject constructor(
             context.packageManager.getPackageInfo(PLUGIN_AUTO_ID, 0)
             true
         } catch (e: PackageManager.NameNotFoundException) {
-            if (BuildConfig.DEBUG) { L("Auto Plugin not installed, caught ${e.localizedMessage}") }
+            Log.d("AutoPluginClient", "Auto Plugin not installed, caught ${e.localizedMessage}")
             false
         }
     }

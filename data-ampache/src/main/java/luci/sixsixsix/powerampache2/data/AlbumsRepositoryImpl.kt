@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.data.common.Constants.NETWORK_REQUEST_LIMIT_HOME
 import luci.sixsixsix.powerampache2.data.local.MusicDatabase
@@ -95,7 +95,7 @@ class AlbumsRepositoryImpl @Inject constructor(
         albumsSet.addAll(albumsDbDataSource.getAlbums(query, sort, order))
 
         if (offset == 0) {
-            L("albumsSet size1 ${albumsSet.size}")
+            Log.d("AlbumsRepositoryImpl", "albumsSet size1 ${albumsSet.size}")
             val isDbEmpty = albumsSet.isEmpty() && query.isEmpty()
             if (!isDbEmpty)
                 emit(Resource.Success(data = removeDuplicates(albumsSet.toList())))
@@ -118,7 +118,7 @@ class AlbumsRepositoryImpl @Inject constructor(
             order = order
         ) //response.albums!!.map { it.toAlbum() } // will throw exception if songs null
         albumsSet.addAll(albums)
-        L("albumsSet size2 ${albumsSet.size}")
+        Log.d("AlbumsRepositoryImpl", "albumsSet size2 ${albumsSet.size}")
 
         emit(Resource.Success(data = removeDuplicates(albumsSet.toList()), networkData = removeDuplicates(albums)))
         emit(Resource.Loading(false))
@@ -370,7 +370,7 @@ class AlbumsRepositoryImpl @Inject constructor(
                 // TODO throw exception, without updating the UI error message snackbar!
                 //  create a MusicException that ErrorHAndler will intercept?
                 // throw Exception("error connecting or getting data")
-                L.e("getAlbumsStats() error connecting or getting data")
+                Log.e("AlbumsRepositoryImpl", "getAlbumsStats() error connecting or getting data")
             }
         }
         emit(Resource.Loading(false))
@@ -435,7 +435,7 @@ class AlbumsRepositoryImpl @Inject constructor(
         albumsDbDataSource.getAlbumFromId(albumId)
         true
     } catch (e: Exception) {
-        L("album not exists in db ${e.stackTraceToString()}")
+        Log.d("AlbumsRepositoryImpl", "album not exists in db ${e.stackTraceToString()}")
         false
     }
 }

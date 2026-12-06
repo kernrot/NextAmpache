@@ -23,7 +23,7 @@ package luci.sixsixsix.powerampache2.player
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.presentation.models.PlayableUI
 import luci.sixsixsix.powerampache2.presentation.models.distinctByKey
 import luci.sixsixsix.powerampache2.presentation.models.reduceList
@@ -51,7 +51,7 @@ class MusicPlaylistManager @Inject constructor() {
     }
 
     fun updateSearchQuery(searchQuery: String) {
-        L( "MusicPlaylistManager updateSearchQuery $searchQuery")
+        Log.d("MusicPlaylistManager", "MusicPlaylistManager updateSearchQuery $searchQuery")
         _currentSearchQuery.value = searchQuery
     }
 
@@ -78,12 +78,12 @@ class MusicPlaylistManager @Inject constructor() {
      * used in the callback when music player goes to the next song in the playlist
      */
     fun updateCurrentSong(newSong: PlayableUI?) {
-        L( "MusicPlaylistManager updateCurrentSong", newSong)
+        Log.d("MusicPlaylistManager", listOf<Any?>("MusicPlaylistManager updateCurrentSong", newSong).joinToString(" "))
         _currentItemState.value = newSong
     }
 
     fun replaceCurrentQueue(newQueue: List<PlayableUI>) {
-        L( "MusicPlaylistManager replaceCurrentQueue", newQueue.size)
+        Log.d("MusicPlaylistManager", listOf<Any?>("MusicPlaylistManager replaceCurrentQueue", newQueue.size).joinToString(" "))
         // dedup on every write path: LazyColumn keys are the item playerId, duplicates would crash it
         _currentQueueState.value = newQueue.distinctByKey().reduceList()
         checkCurrentSong()
@@ -99,7 +99,7 @@ class MusicPlaylistManager @Inject constructor() {
      * if no song is currently set as state, automatically set the first song of the queue
      */
     fun addToCurrentQueue(newQueue: List<PlayableUI>) {
-        L( "MusicPlaylistManager addToCurrentQueue", newQueue.size)
+        Log.d("MusicPlaylistManager", listOf<Any?>("MusicPlaylistManager addToCurrentQueue", newQueue.size).joinToString(" "))
         _currentQueueState.value = (_currentQueueState.value + newQueue)
             .distinctByKey()
             .reduceList()
@@ -110,7 +110,7 @@ class MusicPlaylistManager @Inject constructor() {
      * adds the song to the current queue if the song is not null
      */
     fun addToCurrentQueue(newSong: PlayableUI?) = newSong?.let {
-        L( "MusicPlaylistManager addToCurrentQueue", newSong)
+        Log.d("MusicPlaylistManager", listOf<Any?>("MusicPlaylistManager addToCurrentQueue", newSong).joinToString(" "))
         addToCurrentQueue(listOf(newSong))
     }
 
@@ -139,7 +139,7 @@ class MusicPlaylistManager @Inject constructor() {
      * add items to the current queue as next in queue
      */
     fun addToCurrentQueueNext(list: List<PlayableUI>) {
-        L( "MusicPlaylistManager addToCurrentQueueNext", list.size)
+        Log.d("MusicPlaylistManager", listOf<Any?>("MusicPlaylistManager addToCurrentQueueNext", list.size).joinToString(" "))
         // remove all songs except the current
         val currentKey = _currentItemState.value?.key
         val listWithoutCurrentSong = list.filterNot { it.key == currentKey }
@@ -152,7 +152,7 @@ class MusicPlaylistManager @Inject constructor() {
     }
 
     fun addToCurrentQueueTop(list: List<PlayableUI>) {
-        L( "MusicPlaylistManager addToCurrentQueueTop", list.size)
+        Log.d("MusicPlaylistManager", listOf<Any?>("MusicPlaylistManager addToCurrentQueueTop", list.size).joinToString(" "))
         replaceCurrentQueue(list + currentQueueState.value)
     }
 
@@ -169,14 +169,14 @@ class MusicPlaylistManager @Inject constructor() {
      * assign the new song state, remove the song from the queue if exists and re-add it on top
      */
     fun updateTopSong(newSong: PlayableUI) {
-        L("MusicPlaylistManager updateTopSong", newSong)
+        Log.d("MusicPlaylistManager", listOf<Any?>("MusicPlaylistManager updateTopSong", newSong).joinToString(" "))
         _currentItemState.value = newSong
         // add the current song on top of the queue
         _currentQueueState.value = listOf(newSong) + _currentQueueState.value.filterNot { it.key == newSong.key }
     }
 
     fun addToCurrentQueueNext(song: PlayableUI?) = song?.let {
-        L( "MusicPlaylistManager addToCurrentQueueNext", song)
+        Log.d("MusicPlaylistManager", listOf<Any?>("MusicPlaylistManager addToCurrentQueueNext", song).joinToString(" "))
         addToCurrentQueueNext(listOf(song))
     }
 

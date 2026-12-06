@@ -20,10 +20,11 @@ This repository is a streamlined Android Automotive OS (AAOS) fork of [icefields
 - **Consistent UI Scaling / DPI (`100%`–`200%`):** Configurable AAOS UI scaling applies across the main UI, separate popup and dialog windows (expanded search bar, search results, info/playlist/confirmation dialogs, dropdown menus), and all `fontDimensionResource` text labels (including search genre tiles).
 
 #### Other Changes
-- **Streaming-Only Architecture:** Podcasts, episodes, offline mode, and song downloads are completely removed across `domain`, `data-ampache`, and `app` (Room schema v88 with auto-migration dropping `DownloadedSongEntity`).
+- **Streaming-Only Architecture:** Podcasts, episodes, offline mode, and song downloads are completely removed across `domain`, `data-ampache`, and `app` (Room DB v88 with `exportSchema = false`, legacy upstream migrations/schema JSONs removed, and `fallbackToDestructiveMigration()`).
 - **Self-Contained Theming:** `PowerAmpache2Theme` is incorporated directly into `:app` (no external git submodule) and follows the system Dark/Light theme by default (`System`, `Dark`, and `Light`; Material You dynamic colors removed).
 - **Removed Share and Deep-Link Handling:** Removed the `https://power.ampache.dev/share` and `ampache://share` deep-link intent filters along with in-app Share dialogs, buttons, and `ShareManagerImpl` for a cleaner in-car experience.
 - **Release Optimization:** Enabled R8 code minification, resource shrinking, `proguard.map` bundling, and `SYMBOL_TABLE` native debug symbol configuration for smaller release bundles and deobfuscated Play Console stack traces.
+- **Modernized Build and Simplified Modules:** Migrated all modules to AGP 9 built-in Kotlin and new DSL (zero deprecated Gradle/AGP options), upgraded Hilt to `2.60.1`, switched `data-ampache` from `kapt` to `ksp`, and replaced the `:MrLog` wrapper module with native `android.util.Log` calls.
 
 ---
 

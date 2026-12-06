@@ -43,7 +43,7 @@ import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.domain.AlbumsRepository
 import luci.sixsixsix.powerampache2.domain.SongsRepository
@@ -99,7 +99,7 @@ class AlbumDetailViewModel @Inject constructor(
     fun onEvent(event: AlbumDetailEvent) {
         when (event) {
             is AlbumDetailEvent.Fetch -> {
-                L("AlbumDetailEvent.Fetch", event.albumId)
+                Log.d("AlbumDetailViewModel", listOf<Any?>("AlbumDetailEvent.Fetch", event.albumId).joinToString(" "))
                 getSongsFromAlbum(albumId = event.albumId, fetchRemote = true)
             }
             is AlbumDetailEvent.OnSongSelected -> { }
@@ -120,7 +120,7 @@ class AlbumDetailViewModel @Inject constructor(
 
     private fun refreshFromCache() {
         if (albumStateFlow.value.id.isNotBlank()) {
-            L("AlbumDetailEvent.RefreshFromCache", albumStateFlow.value.id)
+            Log.d("AlbumDetailViewModel", listOf<Any?>("AlbumDetailEvent.RefreshFromCache", albumStateFlow.value.id).joinToString(" "))
             getSongsFromAlbum(albumId = albumStateFlow.value.id, fetchRemote = false)
         }
     }
@@ -170,7 +170,7 @@ class AlbumDetailViewModel @Inject constructor(
                                 state = state.copy(
                                     songs = songUIList
                                 )
-                                L("AlbumDetailViewModel.getSongsFromAlbum size", result.data?.size, "network", result.networkData?.size)
+                                Log.d("AlbumDetailViewModel", listOf<Any?>("AlbumDetailViewModel.getSongsFromAlbum size", result.data?.size, "network", result.networkData?.size).joinToString(" "))
                             }
                         }
 
@@ -190,7 +190,7 @@ class AlbumDetailViewModel @Inject constructor(
                         is Resource.Success -> {
                             result.data?.let { artists ->
                                 state = state.copy(recommendedArtists = artists)
-                                L("AlbumDetailViewModel.getRecommendedArtists size", result.data?.size, "network", result.networkData?.size)
+                                Log.d("AlbumDetailViewModel", listOf<Any?>("AlbumDetailViewModel.getRecommendedArtists size", result.data?.size, "network", result.networkData?.size).joinToString(" "))
                             }
                         }
 

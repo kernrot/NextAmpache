@@ -21,12 +21,9 @@
  */
 package luci.sixsixsix.powerampache2.data.local
 
-import androidx.room.AutoMigration
 import androidx.room.Database
-import androidx.room.DeleteTable
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import androidx.room.migration.AutoMigrationSpec
 import luci.sixsixsix.powerampache2.data.common.Constants
 import luci.sixsixsix.powerampache2.data.local.entities.AlbumEntity
 import luci.sixsixsix.powerampache2.data.local.entities.ArtistEntity
@@ -61,43 +58,13 @@ import luci.sixsixsix.powerampache2.data.local.entities.UserEntity
         MultiUserCredentialEntity::class,
         HistoryEntity::class,
         RecommendedArtistEntity::class
-    ], version = Constants.DATABASE_VERSION, // first prod version: 73
-    autoMigrations = [
-        AutoMigration(from = 73, to = 74),
-        AutoMigration(from = 74, to = 75),
-        AutoMigration(from = 75, to = 76),
-        AutoMigration(from = 76, to = 77),
-        AutoMigration(from = 77, to = 78),
-
-        AutoMigration(from = 78, to = 79),
-        AutoMigration(from = 78, to = 80),
-
-        AutoMigration(from = 79, to = 80),
-        AutoMigration(from = 80, to = 81),
-        AutoMigration(from = 81, to = 82),
-        AutoMigration(from = 81, to = 83),
-
-        AutoMigration(from = 82, to = 83),
-        AutoMigration(from = 83, to = 84),
-        AutoMigration(from = 84, to = 85),
-        AutoMigration(from = 85, to = 86),
-        AutoMigration(from = 86, to = 87),
-        AutoMigration(
-            from = 87,
-            to = Constants.DATABASE_VERSION,
-            spec = MusicDatabase.DeleteDownloadedSongTableMigration::class
-        ),
     ],
-    exportSchema = true
+    version = Constants.DATABASE_VERSION,
+    exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class MusicDatabase: RoomDatabase() {
     abstract val dao: MusicDao
-
-    @DeleteTable.Entries(
-        DeleteTable(tableName = "DownloadedSongEntity")
-    )
-    class DeleteDownloadedSongTableMigration : AutoMigrationSpec
 }
 
 //fun MIGRATION_73_74() =

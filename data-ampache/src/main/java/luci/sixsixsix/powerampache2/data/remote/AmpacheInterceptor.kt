@@ -22,7 +22,7 @@
 package luci.sixsixsix.powerampache2.data.remote
 
 import kotlinx.coroutines.runBlocking
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.data.common.Constants.LOCAL_CONFIG_PATH
 import luci.sixsixsix.powerampache2.data.local.MusicDatabase
 import luci.sixsixsix.powerampache2.domain.errors.ServerUrlNotInitializedException
@@ -81,7 +81,7 @@ class AmpacheInterceptor @Inject constructor(
                         .build()
                 }
             }
-            L(request.url, "eeee", request.headers["User-Agent"])
+            Log.d("AmpacheInterceptor", listOf<Any?>(request.url, "eeee", request.headers["User-Agent"]).joinToString(" "))
             try {
                 chain.proceed(request)
             } catch (e: Exception) {

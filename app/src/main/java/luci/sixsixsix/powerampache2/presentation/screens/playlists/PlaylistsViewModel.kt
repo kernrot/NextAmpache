@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.isUserOwner
 import luci.sixsixsix.powerampache2.domain.PlaylistsRepository
@@ -83,7 +83,7 @@ class PlaylistsViewModel @Inject constructor(
             is PlaylistEvent.OnBottomListReached ->
                 // right now we are fetching all the playlists available on the server
                 if (!ALWAYS_FETCH_ALL_PLAYLISTS && !state.isFetchingMore && !isEndOfDataReached) {
-                    L("PlaylistEvent.OnBottomListReached")
+                    Log.d("PlaylistsViewModel", "PlaylistEvent.OnBottomListReached")
                     state = state.copy(isFetchingMore = true)
                     getPlaylists(fetchRemote = true, offset = playlistsStateFlow.value.size)
                 }
@@ -116,11 +116,11 @@ class PlaylistsViewModel @Inject constructor(
                             }
                             isEndOfDataReached =
                                 (result.networkData?.isEmpty() == true && offset > 0)
-                            L("viewmodel.getPlaylists is bottom reached?", isEndOfDataReached, "offset", offset, "size of new array", result.networkData?.size)
+                            Log.d("PlaylistsViewModel", listOf<Any?>("viewmodel.getPlaylists is bottom reached?", isEndOfDataReached, "offset", offset, "size of new array", result.networkData?.size).joinToString(" "))
                         }
                         is Resource.Error -> {
                             state = state.copy(isFetchingMore = false, isLoading = false)
-                            L("ERROR PlaylistsViewModel", result.exception)
+                            Log.d("PlaylistsViewModel", listOf<Any?>("ERROR PlaylistsViewModel", result.exception).joinToString(" "))
                         }
                         is Resource.Loading -> {
                             state = state.copy(isLoading = result.isLoading)

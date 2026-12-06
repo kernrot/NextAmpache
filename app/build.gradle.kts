@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.compose)
@@ -61,7 +60,7 @@ android {
         val versionQuote = "This version is powered by the elliptical galaxy in the Virgo Cluster"
 
         // for the AAOS-Fork
-        versionCode = versionCode!! + 10113
+        versionCode = versionCode!! + 10115
         versionName += "-next"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -221,13 +220,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 
-    kotlinOptions {
-        jvmTarget = "11"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
 
 //    composeOptions {
@@ -241,6 +237,12 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    }
+}
+
 // TODO: what is this?
 //composeCompiler {
 //    reportsDestination = layout.buildDirectory.dir("compose_compiler")
@@ -249,7 +251,6 @@ android {
 
 dependencies {
     implementation(project(":domain"))
-    implementation(project(":MrLog"))
     implementation(project(":data-ampache"))
 
     implementation(libs.androidx.core.ktx)

@@ -20,7 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.toMediaItem
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
@@ -139,7 +139,7 @@ class SimpleMediaSessionCallback @Inject constructor(
                 val items = pageSlice.map { toBrowseMediaItem(it) }
                 future.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), rootLibraryParams(params)))
             } catch (e: Exception) {
-                L.e("SimpleMediaSessionCallback.onGetChildren", e)
+                Log.e("SimpleMediaSessionCallback", listOf<Any?>("SimpleMediaSessionCallback.onGetChildren", e).joinToString(" "))
                 future.set(LibraryResult.ofItemList(ImmutableList.of(), params))
             }
         }
@@ -161,7 +161,7 @@ class SimpleMediaSessionCallback @Inject constructor(
                 session.notifySearchResultChanged(browser, query, songUIs.size, params)
                 future.set(LibraryResult.ofVoid(params))
             } catch (e: Exception) {
-                L.e("SimpleMediaSessionCallback.onSearch", e)
+                Log.e("SimpleMediaSessionCallback", listOf<Any?>("SimpleMediaSessionCallback.onSearch", e).joinToString(" "))
                 searchCache[query] = emptyList()
                 session.notifySearchResultChanged(browser, query, 0, params)
                 future.set(LibraryResult.ofVoid(params))
@@ -188,7 +188,7 @@ class SimpleMediaSessionCallback @Inject constructor(
                 val items = pageSlice.map { toBrowseMediaItem(it) }
                 future.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), rootLibraryParams(params)))
             } catch (e: Exception) {
-                L.e("SimpleMediaSessionCallback.onGetSearchResult", e)
+                Log.e("SimpleMediaSessionCallback", listOf<Any?>("SimpleMediaSessionCallback.onGetSearchResult", e).joinToString(" "))
                 future.set(LibraryResult.ofItemList(ImmutableList.of(), params))
             }
         }
@@ -217,7 +217,7 @@ class SimpleMediaSessionCallback @Inject constructor(
                 }.toMutableList()
                 future.set(resolved)
             } catch (e: Exception) {
-                L.e("SimpleMediaSessionCallback.onAddMediaItems", e)
+                Log.e("SimpleMediaSessionCallback", listOf<Any?>("SimpleMediaSessionCallback.onAddMediaItems", e).joinToString(" "))
                 future.set(mediaItems)
             }
         }
@@ -238,7 +238,7 @@ class SimpleMediaSessionCallback @Inject constructor(
             (mediaItems.size == 1 && firstItem?.localConfiguration == null && firstItem?.mediaId.isNullOrBlank())
 
         if (isVoiceSearchRequest) {
-            L("SimpleMediaSessionCallback.onSetMediaItems", "query=$searchQuery", "extras=$requestExtras")
+            Log.d("SimpleMediaSessionCallback", listOf<Any?>("SimpleMediaSessionCallback.onSetMediaItems", "query=$searchQuery", "extras=$requestExtras").joinToString(" "))
             val future = SettableFuture.create<MediaItemsWithStartPosition>()
             scope.launch {
                 try {
@@ -246,7 +246,7 @@ class SimpleMediaSessionCallback @Inject constructor(
                     val resolvedItems = voiceSearchPlaybackResolver.toMediaItemsAndSyncQueue(songs)
                     future.set(MediaItemsWithStartPosition(resolvedItems, 0, 0L))
                 } catch (e: Exception) {
-                    L.e("SimpleMediaSessionCallback.onSetMediaItems", e)
+                    Log.e("SimpleMediaSessionCallback", listOf<Any?>("SimpleMediaSessionCallback.onSetMediaItems", e).joinToString(" "))
                     future.set(MediaItemsWithStartPosition(emptyList(), 0, 0L))
                 }
             }
@@ -288,7 +288,7 @@ class SimpleMediaSessionCallback @Inject constructor(
 
                 future.set(MediaItemsWithStartPosition(emptyList(), 0, 0L))
             } catch (e: Exception) {
-                L.e("SimpleMediaSessionCallback.onSetMediaItems(browse)", e)
+                Log.e("SimpleMediaSessionCallback", listOf<Any?>("SimpleMediaSessionCallback.onSetMediaItems(browse)", e).joinToString(" "))
                 future.set(MediaItemsWithStartPosition(emptyList(), 0, 0L))
             }
         }
@@ -299,7 +299,7 @@ class SimpleMediaSessionCallback @Inject constructor(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo
     ): ListenableFuture<MediaItemsWithStartPosition> {
-        L("SimpleMediaSessionCallback.onPlaybackResumption", "controller=${controller.packageName}")
+        Log.d("SimpleMediaSessionCallback", listOf<Any?>("SimpleMediaSessionCallback.onPlaybackResumption", "controller=${controller.packageName}").joinToString(" "))
         val future = SettableFuture.create<MediaItemsWithStartPosition>()
         scope.launch {
             try {
@@ -307,7 +307,7 @@ class SimpleMediaSessionCallback @Inject constructor(
                 val items = voiceSearchPlaybackResolver.songUIsToMediaItems(songUIs)
                 future.set(MediaItemsWithStartPosition(items, 0, 0L))
             } catch (e: Exception) {
-                L.e("SimpleMediaSessionCallback.onPlaybackResumption", e)
+                Log.e("SimpleMediaSessionCallback", listOf<Any?>("SimpleMediaSessionCallback.onPlaybackResumption", e).joinToString(" "))
                 future.set(MediaItemsWithStartPosition(emptyList(), 0, 0L))
             }
         }

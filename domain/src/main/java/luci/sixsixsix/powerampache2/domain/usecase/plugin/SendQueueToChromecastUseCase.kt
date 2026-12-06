@@ -21,7 +21,7 @@
  */
 package luci.sixsixsix.powerampache2.domain.usecase.plugin
 
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.domain.PluginRepository
 import luci.sixsixsix.powerampache2.domain.errors.Pa2CastQueueException
 import luci.sixsixsix.powerampache2.domain.models.Song
@@ -34,7 +34,7 @@ class SendQueueToChromecastUseCase @Inject constructor(
         pluginRepository.sendQueueToChromecast(queue)
         true
     } catch (e: Pa2CastQueueException) {
-        L.e("SendQueueToChromecastUseCase Exception", e)
+        Log.e("SendQueueToChromecastUseCase", listOf<Any?>("SendQueueToChromecastUseCase Exception", e).joinToString(" "))
         false
     }
 }

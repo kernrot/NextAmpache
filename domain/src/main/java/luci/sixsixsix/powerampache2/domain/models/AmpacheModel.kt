@@ -1,6 +1,6 @@
 package luci.sixsixsix.powerampache2.domain.models
 
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 
 interface AmpacheModel {
     val id: String
@@ -57,7 +57,7 @@ interface AmpacheModel {
             if (list1.size != list2.size) return false
             list1.forEachIndexed { index, ampacheModel ->
                 if(ampacheModel.id != list2[index].id) {
-                    L("aaaa", "lists not equal")
+                    Log.d("AmpacheModel", listOf<Any?>("aaaa", "lists not equal").joinToString(" "))
                     return false
                 }
             }

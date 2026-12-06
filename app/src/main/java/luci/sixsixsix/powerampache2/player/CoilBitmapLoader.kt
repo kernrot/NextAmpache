@@ -17,7 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 
 @UnstableApi
 class CoilBitmapLoader(
@@ -64,7 +64,7 @@ class CoilBitmapLoader(
                     future.setException(IllegalStateException("Coil failed to load artwork: $uri"))
                 }
             } catch (e: Exception) {
-                L.e("CoilBitmapLoader.loadBitmap", uri.toString(), e)
+                Log.e("CoilBitmapLoader", listOf<Any?>("CoilBitmapLoader.loadBitmap", uri.toString(), e).joinToString(" "))
                 future.setException(e)
             }
         }

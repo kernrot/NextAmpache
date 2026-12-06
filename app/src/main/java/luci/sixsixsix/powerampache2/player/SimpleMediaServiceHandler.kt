@@ -46,7 +46,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.domain.common.Constants
 import luci.sixsixsix.powerampache2.domain.errors.AmpPlaybackError
 import luci.sixsixsix.powerampache2.domain.errors.AmpPlaybackException
@@ -78,7 +78,7 @@ class SimpleMediaServiceHandler @Inject constructor(
     private var mainCoroutineScope: CoroutineScope? = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     init {
-        L("SERVICE- SimpleMediaServiceHandler init")
+        Log.d("SimpleMediaServiceHandler", "SERVICE- SimpleMediaServiceHandler init")
         applicationPermanentCoroutineScope.launch {
             playerManager.playerState.filterNotNull().collectLatest { pl ->
                 errorHandler.updateErrorLogMessage("SimpleMediaServiceHandler.init: (SERVICE-) new player received, adding listener")
@@ -166,7 +166,7 @@ class SimpleMediaServiceHandler @Inject constructor(
     }
 
     fun onPlayerEvent(playerEvent: PlayerEvent) {
-        L(playerEvent, player().mediaItemCount, player().currentMediaItem?.mediaId, player().currentMediaItem?.mediaMetadata?.title)
+        Log.d("SimpleMediaServiceHandler", listOf<Any?>(playerEvent, player().mediaItemCount, player().currentMediaItem?.mediaId, player().currentMediaItem?.mediaMetadata?.title).joinToString(" "))
         when (playerEvent) {
             PlayerEvent.Backward -> player().seekBack()
             PlayerEvent.Forward -> player().seekForward()
@@ -188,7 +188,7 @@ class SimpleMediaServiceHandler @Inject constructor(
                     // check if the url is the same
                     val media = player().getMediaItemAt(indexToSeekTo)
                     if (media.localConfiguration?.uri != playerEvent.mediaItem.localConfiguration?.uri) {
-                        L("not equals!! ${media.localConfiguration?.uri} ${playerEvent.mediaItem.localConfiguration?.uri}")
+                        Log.d("SimpleMediaServiceHandler", "not equals!! ${media.localConfiguration?.uri} ${playerEvent.mediaItem.localConfiguration?.uri}")
                         player().replaceMediaItem(indexToSeekTo, playerEvent.mediaItem)
                         // if testing breaks behaviour, replace with following line
                         // player().replaceMediaItem(indexToSeekTo, media)
@@ -218,7 +218,7 @@ class SimpleMediaServiceHandler @Inject constructor(
         // if the media player is handling a playlist, when changing song update UI accordingly
         try {
             playlistManager.currentQueueState.value.firstOrNull { it.key.playerId == mediaItem?.mediaId }?.let { item ->
-                L("onMediaItemTransition - updateCurrentSong(it)")
+                Log.d("SimpleMediaServiceHandler", "onMediaItemTransition - updateCurrentSong(it)")
                 playlistManager.updateCurrentSong(newSong = item)
 
                 // update media item if url is invalid
@@ -229,7 +229,7 @@ class SimpleMediaServiceHandler @Inject constructor(
 //                }
             }
         } catch (e: Exception) {
-            L.e("onMediaItemTransition", e)
+            Log.e("SimpleMediaServiceHandler", listOf<Any?>("onMediaItemTransition", e).joinToString(" "))
             _simpleMediaState.value = SimpleMediaState.Error(
                 playbackException = AmpPlaybackException(
                     error = PlaybackError(
@@ -244,21 +244,21 @@ class SimpleMediaServiceHandler @Inject constructor(
     override fun onPlaybackStateChanged(playbackState: Int) {
         when (playbackState) {
             ExoPlayer.STATE_IDLE -> {
-                L("STATE_IDLE")
+                Log.d("SimpleMediaServiceHandler", "STATE_IDLE")
                 _simpleMediaState.value = SimpleMediaState.Idle
                 retryPlay()
             }
             ExoPlayer.STATE_BUFFERING -> {
-                L("STATE_BUFFERING")
+                Log.d("SimpleMediaServiceHandler", "STATE_BUFFERING")
                 _simpleMediaState.value = SimpleMediaState.Buffering(player().currentPosition, player().isPlaying)
             }
             ExoPlayer.STATE_READY -> {
                 _simpleMediaState.value = SimpleMediaState.Ready(player().duration)
-                L("STATE_READY")
+                Log.d("SimpleMediaServiceHandler", "STATE_READY")
             }
             ExoPlayer.STATE_ENDED -> {
                 _simpleMediaState.value = SimpleMediaState.Ended
-                L("STATE_ENDED")
+                Log.d("SimpleMediaServiceHandler", "STATE_ENDED")
                 stopCoroutines()
             }
         }
@@ -274,7 +274,7 @@ class SimpleMediaServiceHandler @Inject constructor(
     }
 
     override fun onIsLoadingChanged(isLoading: Boolean) {
-        L("STATE_isLoading", isLoading)
+        Log.d("SimpleMediaServiceHandler", listOf<Any?>("STATE_isLoading", isLoading).joinToString(" "))
         _simpleMediaState.value = SimpleMediaState.Loading(isLoading)
     }
 
@@ -372,13 +372,13 @@ class SimpleMediaServiceHandler @Inject constructor(
         dataSourceErrorCountJob?.cancel()
         dataSourceErrorCountJob = applicationCoroutineScope?.launch {
             val count = errorCounter
-            L("SERVICE- errorCounter: $errorCounter")
+            Log.d("SimpleMediaServiceHandler", "SERVICE- errorCounter: $errorCounter")
             delay(5666)
-            L("SERVICE- errorCounter after 5s: $errorCounter")
+            Log.d("SimpleMediaServiceHandler", "SERVICE- errorCounter after 5s: $errorCounter")
 
             withContext(Dispatchers.Main) {
                 if (errorCounter - count > 30 && !player().isPlaying) {
-                    L("SERVICE- stopping player, errors in 5 secs: ${errorCounter - count}")
+                    Log.d("SimpleMediaServiceHandler", "SERVICE- stopping player, errors in 5 secs: ${errorCounter - count}")
                     player().stop()
                     playlistManager.reset()
                     errorHandler.resetMessages()
@@ -393,7 +393,7 @@ class SimpleMediaServiceHandler @Inject constructor(
         if (!player().isPlaying &&
             player().playbackState == ExoPlayer.STATE_IDLE
             /*&& !player().isLoading  && !isUserNotEnabledException*/) {
-            L("retryPlay STATE")
+            Log.d("SimpleMediaServiceHandler", "retryPlay STATE")
             player().prepare()
             if ((errorCounter++ % Constants.config.playbackErrorRetries == 0) || forceSkip) {
                 if (player().hasNextMediaItem())

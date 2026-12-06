@@ -47,7 +47,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.BuildConfig
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Constants.LOCAL_SCROBBLE_TIMEOUT_MS
@@ -129,7 +129,7 @@ class MainViewModel @Inject constructor(
     val mainLock = Any()
 
     init {
-        L("SERVICE- MainViewModel init")
+        Log.d("MainViewModel", "SERVICE- MainViewModel init")
         isPlaying = simpleMediaServiceHandler.isPlaying()
         observePlaylistManager()
         observePlayerEvents()
@@ -226,7 +226,7 @@ class MainViewModel @Inject constructor(
 
     fun logout() {
         viewModelScope.launch {
-            L(" Logout")
+            Log.d("MainViewModel", " Logout")
             playlistManager.reset()
             errorHandler.resetMessages()
             simpleMediaServiceHandler.onPlayerEvent(PlayerEvent.Stop)
@@ -235,12 +235,12 @@ class MainViewModel @Inject constructor(
                 when (result) {
                     is Resource.Success -> {
                         result.data?.let { auth ->
-                            L(auth)
+                            Log.d("MainViewModel", (auth).toString())
                         }
                     }
 
                     is Resource.Error ->
-                        L.e("MainViewModel", result.exception)
+                        Log.e("MainViewModel", listOf<Any?>("MainViewModel", result.exception).joinToString(" "))
 
                     is Resource.Loading -> {}
                 }
@@ -315,7 +315,7 @@ class MainViewModel @Inject constructor(
      * updates the error log, accessible via settings
      */
     fun logToErrorLogs(mess: String) {
-        L(mess)
+        Log.d("MainViewModel", (mess).toString())
         if (BuildConfig.DEBUG)
             errorHandler.updateErrorLogMessage(mess)
     }

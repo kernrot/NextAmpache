@@ -21,7 +21,7 @@
  */
 package luci.sixsixsix.powerampache2.data.remote
 
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.domain.utils.ConfigProvider
 import luci.sixsixsix.powerampache2.domain.utils.SharedPreferencesManager
 import okhttp3.Interceptor
@@ -75,7 +75,7 @@ class AmpacheOkHttpClientBuilder @Inject constructor(
      */
     private fun getSimpleHeaderInterceptor() = Interceptor { chain ->
         chain.request().let { original ->
-            L.w(original.url)
+            Log.w("AmpacheOkHttpClientBuilder", (original.url).toString())
             chain.proceed(
                 original.newBuilder()
                     .addHeader("User-Agent", configProvider.AMPACHE_USER_AGENT)

@@ -13,7 +13,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import kotlinx.coroutines.runBlocking
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.BuildConfig
 import java.io.File
 import java.io.FileNotFoundException
@@ -55,7 +55,7 @@ class ArtworkContentProvider : ContentProvider() {
                 }
                 tmp.renameTo(file)
             } catch (e: Exception) {
-                L.e("ArtworkContentProvider.openFile", remoteUrl, e)
+                Log.e("ArtworkContentProvider", listOf<Any?>("ArtworkContentProvider.openFile", remoteUrl, e).joinToString(" "))
                 throw FileNotFoundException("Failed to cache artwork: ${e.message}")
             }
         }

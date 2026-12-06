@@ -38,7 +38,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.domain.models.Genre
 import luci.sixsixsix.powerampache2.domain.usecase.GenresUseCase
@@ -79,7 +79,7 @@ class SearchViewModel @Inject constructor(
 
         viewModelScope.launch {
             playlistManager.currentSearchQuery.collect { query ->
-                L("SearchViewModel search query changed" , query)
+                Log.d("SearchViewModel", listOf<Any?>("SearchViewModel search query changed", query).joinToString(" "))
                 if (query.length >= MIN_QUERY_SIZE) {
                     onSearchQueryChange(query)
                 } else if (query.isBlank()) {

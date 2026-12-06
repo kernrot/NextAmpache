@@ -35,8 +35,7 @@ import android.os.Messenger
 import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
-import luci.sixsixsix.mrlog.BuildConfig
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.domain.common.Constants.PLUGIN_INFO_ID
 import luci.sixsixsix.powerampache2.domain.common.Constants.PLUGIN_INFO_SERVICE_ID
 import luci.sixsixsix.powerampache2.domain.plugin.info.PluginAlbumData
@@ -221,7 +220,7 @@ class InfoPluginClient @Inject constructor(
             context.packageManager.getPackageInfo(PLUGIN_INFO_ID, 0)
             true
         } catch (e: PackageManager.NameNotFoundException) {
-            if (BuildConfig.DEBUG) { L("Info Plugin not installed, caught ${e.localizedMessage}") }
+            Log.d("InfoPluginClient", "Info Plugin not installed, caught ${e.localizedMessage}")
             false
         }
     }

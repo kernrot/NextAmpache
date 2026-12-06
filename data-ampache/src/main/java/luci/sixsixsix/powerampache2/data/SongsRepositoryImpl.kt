@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.SONGS_DEFAULT_LIMIT_FETCH
 import luci.sixsixsix.powerampache2.data.common.Constants.CLEAR_TABLE_AFTER_FETCH
@@ -161,7 +161,7 @@ class SongsRepositoryImpl @Inject constructor(
 
         // stick to the single source of truth pattern despite performance deterioration
         val songsDb = dao.searchSong(query).map { it.toSong() }
-        L( "getSongs songs from db after web ${songsDb.size}")
+        Log.d("SongsRepositoryImpl", "getSongs songs from db after web ${songsDb.size}")
 
         val returnSongList = if (query.isNullOrBlank()) {
             // if not a search append the songsDb to the network result
@@ -190,7 +190,7 @@ class SongsRepositoryImpl @Inject constructor(
         val response = api.getSongsFromAlbum(authToken(), albumId = albumId)
         response.error?.let { throw(MusicException(it.toError())) }
         val songs = response.songs!!.map { songDto -> songDto.toSong() } // will throw exception if songs null
-        L("getSongsFromAlbum songs from web", songs.size)
+        Log.d("SongsRepositoryImpl", listOf<Any?>("getSongsFromAlbum songs from web", songs.size).joinToString(" "))
 
         // TODO BREAKING_RULE single source of truth. (see function doc)
         emit(Resource.Success(data = removeDuplicates(songs), networkData = removeDuplicates(songs)))

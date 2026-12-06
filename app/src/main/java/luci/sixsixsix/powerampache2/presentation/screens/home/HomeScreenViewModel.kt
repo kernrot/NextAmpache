@@ -41,7 +41,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.delegates.FetchArtistSongsHandler
 import luci.sixsixsix.powerampache2.common.delegates.FetchArtistSongsHandlerImpl
@@ -228,11 +228,11 @@ class HomeScreenViewModel @Inject constructor(
                     is Resource.Success -> {
                         // not necessary to update the state since we're listening to playlists flow
                         //updatePlaylistsState(result.data ?: listOf())
-                        L("HomeScreenViewModel.getPlaylists size of network array ${result.networkData?.size}")
+                        Log.d("HomeScreenViewModel", "HomeScreenViewModel.getPlaylists size of network array ${result.networkData?.size}")
                     }
                     is Resource.Error -> {
                         state = state.copy(isPlaylistsLoading = false, isLoading = false)
-                        L("ERROR HomeScreenViewModel.getPlaylists", result.exception)
+                        Log.d("HomeScreenViewModel", listOf<Any?>("ERROR HomeScreenViewModel.getPlaylists", result.exception).joinToString(" "))
                     }
                     is Resource.Loading -> {
                         state = state.copy(isPlaylistsLoading = result.isLoading, isLoading = result.isLoading)
@@ -258,7 +258,7 @@ class HomeScreenViewModel @Inject constructor(
                         replaceWithRandomIfEmpty(recentNetwork.value) {
                             _recentNetwork.value = it
                         }
-                        L("ERROR HomeScreenViewModel.getRecent ${result.exception}")
+                        Log.d("HomeScreenViewModel", "ERROR HomeScreenViewModel.getRecent ${result.exception}")
                     }
                     is Resource.Loading -> {
                         state = state.copy(isRecentAlbumsLoading = result.isLoading, isLoading = result.isLoading)
@@ -274,12 +274,12 @@ class HomeScreenViewModel @Inject constructor(
             .collect { result ->
                 when (result) {
                     is Resource.Success -> {
-                        L("HomeScreenViewModel.getFlagged size of network array ${result.networkData?.size}")
+                        Log.d("HomeScreenViewModel", "HomeScreenViewModel.getFlagged size of network array ${result.networkData?.size}")
                     }
 
                     is Resource.Error -> {
                         state = state.copy(isFlaggedAlbumsLoading = false, isLoading = false)
-                        L("ERROR HomeScreenViewModel.getFlagged ${result.exception}")
+                        Log.d("HomeScreenViewModel", "ERROR HomeScreenViewModel.getFlagged ${result.exception}")
                     }
 
                     is Resource.Loading -> {
@@ -303,14 +303,14 @@ class HomeScreenViewModel @Inject constructor(
                         replaceWithRandomIfEmpty(state.newestAlbums) {
                             state = state.copy(newestAlbums = it)
                         }
-                        L("HomeScreenViewModel.getNewest size of network array ${result.networkData?.size}")
+                        Log.d("HomeScreenViewModel", "HomeScreenViewModel.getNewest size of network array ${result.networkData?.size}")
                     }
                     is Resource.Error -> {
                         state = state.copy(isNewestAlbumsLoading = false, isLoading = false)
                         replaceWithRandomIfEmpty(state.newestAlbums) {
                             state = state.copy(newestAlbums = it)
                         }
-                        L("ERROR HomeScreenViewModel.getNewest ${result.exception}")
+                        Log.d("HomeScreenViewModel", "ERROR HomeScreenViewModel.getNewest ${result.exception}")
                     }
                     is Resource.Loading -> {
                         state = state.copy(isNewestAlbumsLoading = result.isLoading, isLoading = result.isLoading)
@@ -327,12 +327,12 @@ class HomeScreenViewModel @Inject constructor(
             .collect { result ->
                 when (result) {
                     is Resource.Success -> {
-                        L("HomeScreenViewModel.getHighest size of network array ${result.networkData?.size}")
+                        Log.d("HomeScreenViewModel", "HomeScreenViewModel.getHighest size of network array ${result.networkData?.size}")
                     }
 
                     is Resource.Error -> {
                         state = state.copy(isHighestAlbumsLoading = false, isLoading = false)
-                        L("ERROR HomeScreenViewModel.getHighest ${result.exception}")
+                        Log.d("HomeScreenViewModel", "ERROR HomeScreenViewModel.getHighest ${result.exception}")
                     }
 
                     is Resource.Loading -> {
@@ -353,7 +353,7 @@ class HomeScreenViewModel @Inject constructor(
                         result.data?.let { albums ->
                             frequentNetwork.value = albums
                             //state = state.copy(frequentAlbums = mergeFrequentItems(albums))
-                            L("aaaa HomeScreenViewModel.getFrequent size of network array ${result.networkData?.size}")
+                            Log.d("HomeScreenViewModel", "aaaa HomeScreenViewModel.getFrequent size of network array ${result.networkData?.size}")
                         }
                     }
 
@@ -362,7 +362,7 @@ class HomeScreenViewModel @Inject constructor(
                         replaceWithRandomIfEmpty(frequentlyPlayedStateFlow.value) { albums ->
                             frequentNetwork.value = albums
                         }
-                        L("ERROR HomeScreenViewModel.getFrequent ${result.exception}")
+                        Log.d("HomeScreenViewModel", "ERROR HomeScreenViewModel.getFrequent ${result.exception}")
                     }
 
                     is Resource.Loading -> {
@@ -394,12 +394,12 @@ class HomeScreenViewModel @Inject constructor(
                         result.data?.let { albums ->
                             callback(if (injectArtists) injectArtists(albums, offsetRandom) else albums)
                         }
-                        L("HomeScreenViewModel.getRandom  fetchRemote $fetchRemote size ${result.networkData?.size}")
+                        Log.d("HomeScreenViewModel", "HomeScreenViewModel.getRandom  fetchRemote $fetchRemote size ${result.networkData?.size}")
                     }
 
                     is Resource.Error -> {
                         state = state.copy(isRandomAlbumsLoading = false, isLoading = false)
-                        L("ERROR HomeScreenViewModel.getRandom fetchRemote $fetchRemote ${result.exception}")
+                        Log.d("HomeScreenViewModel", "ERROR HomeScreenViewModel.getRandom fetchRemote $fetchRemote ${result.exception}")
                     }
 
                     is Resource.Loading -> {

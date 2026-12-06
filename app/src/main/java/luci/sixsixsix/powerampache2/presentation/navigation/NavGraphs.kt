@@ -1,7 +1,7 @@
 package luci.sixsixsix.powerampache2.presentation.navigation
 
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.domain.models.Artist
 import luci.sixsixsix.powerampache2.presentation.destinations.AlbumDetailScreenDestination
 import luci.sixsixsix.powerampache2.presentation.destinations.ArtistDetailScreenDestination
@@ -31,7 +31,7 @@ object Ampache2NavGraphs {
         )
         true
     } catch (e: Exception) {
-        L.e(e)
+        Log.e("NavGraphs", (e).toString())
         false
     }
 
@@ -39,7 +39,7 @@ object Ampache2NavGraphs {
         navigator?.navigate(AlbumDetailScreenDestination(albumId = albumId))
         true
     } catch (e: Exception) {
-        L.e(e)
+        Log.e("NavGraphs", (e).toString())
         false
     }
 
@@ -47,7 +47,7 @@ object Ampache2NavGraphs {
         navigator?.navigate(luci.sixsixsix.powerampache2.presentation.destinations.SongDetailScreenDestination)
         true
     } catch (e: Exception) {
-        L.e(e)
+        Log.e("NavGraphs", (e).toString())
         false
     }
 
@@ -55,7 +55,7 @@ object Ampache2NavGraphs {
         navigator?.navigate(luci.sixsixsix.powerampache2.presentation.destinations.QueueScreenDestination)
         true
     } catch (e: Exception) {
-        L.e(e)
+        Log.e("NavGraphs", (e).toString())
         false
     }
 
@@ -64,7 +64,7 @@ object Ampache2NavGraphs {
         navigator?.navigate(ArtistDetailScreenDestination(artistId = artistId, artist = artist))
         true
     } catch (e: Exception) {
-        L.e(e)
+        Log.e("NavGraphs", (e).toString())
         false
     }
 

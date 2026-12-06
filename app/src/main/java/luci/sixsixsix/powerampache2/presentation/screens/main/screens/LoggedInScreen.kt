@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ramcosta.composedestinations.DestinationsNavHost
 import com.ramcosta.composedestinations.navigation.dependency
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.isAutomotive
 import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
@@ -108,7 +108,7 @@ fun LoggedInScreen(
             try {
                 scaffoldState.bottomSheetState.hide()
             } catch (e: Exception) {
-                L.e(e)
+                Log.e("LoggedInScreen", (e).toString())
             }
         }
     }

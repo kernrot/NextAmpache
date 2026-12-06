@@ -24,7 +24,7 @@ package luci.sixsixsix.powerampache2.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.data.local.MusicDatabase
 import luci.sixsixsix.powerampache2.data.remote.MainNetwork
@@ -72,7 +72,7 @@ class AmpachePreferencesRepositoryImpl @Inject constructor(
         emit(Resource.Success(data = preferences, networkData = preferences))
         emit(Resource.Loading(false))
     }.catch { e ->
-        L.e("getAmpacheSystemPreferences(), only admin can get system preferences", e, this)
+        Log.e("AmpachePreferencesRepositoryImpl", listOf<Any?>("getAmpacheSystemPreferences(), only admin can get system preferences", e, this).joinToString(" "))
     }
 
     override suspend fun updateAmpachePreference(filter: String, value: String, applyToAll: Boolean) = flow {

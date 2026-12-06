@@ -45,7 +45,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.common.isUserOwner
@@ -118,7 +118,7 @@ class PlaylistDetailViewModel @Inject constructor(
         viewModelScope.launch {
             localSettingsFlowUseCase().collectLatest { settings ->
                 if (settings.playlistSongsSorting != state.sortMode) {
-                    L("found a different sort mode", settings.playlistSongsSorting)
+                    Log.d("PlaylistDetailViewModel", listOf<Any?>("found a different sort mode", settings.playlistSongsSorting).joinToString(" "))
                     // when getting a different sort mode, invert the list
                     state = state.copy(sortMode = settings.playlistSongsSorting, songs = state.songs.reversed())
                 }
@@ -325,12 +325,12 @@ class PlaylistDetailViewModel @Inject constructor(
                 is Resource.Success -> {
                     result.data?.toSongUI { false }?.let { songs ->
                         state = state.copy(songs = songs, totalTime = songs.toDurationString())
-                        L("PlaylistDetailViewModel.getRecentSongs size ${state.songs.size}")
+                        Log.d("PlaylistDetailViewModel", "PlaylistDetailViewModel.getRecentSongs size ${state.songs.size}")
                     }
                 }
                 is Resource.Error -> {
                     state = state.copy(isLoading = false)
-                    L( "ERROR PlaylistDetailViewModel.getRecentSongs ${result.exception}")
+                    Log.d("PlaylistDetailViewModel", "ERROR PlaylistDetailViewModel.getRecentSongs ${result.exception}")
                 }
                 is Resource.Loading -> {
                     state = state.copy(isLoading = result.isLoading)
@@ -350,13 +350,13 @@ class PlaylistDetailViewModel @Inject constructor(
                         is Resource.Success -> {
                             result.data?.toSongUI { false }?.let { songs ->
                                 state = state.copy(songs = songs, totalTime = songs.toDurationString())
-                                L("PlaylistDetailViewModel.getFlaggedSongs size ${state.songs.size}")
+                                Log.d("PlaylistDetailViewModel", "PlaylistDetailViewModel.getFlaggedSongs size ${state.songs.size}")
                             }
-                            L( "PlaylistDetailViewModel.getFlaggedSongs size of network array ${result.networkData?.size}")
+                            Log.d("PlaylistDetailViewModel", "PlaylistDetailViewModel.getFlaggedSongs size of network array ${result.networkData?.size}")
                         }
                         is Resource.Error -> {
                             state = state.copy(isLoading = false)
-                            L( "ERROR PlaylistDetailViewModel.getFlaggedSongs ${result.exception}")
+                            Log.d("PlaylistDetailViewModel", "ERROR PlaylistDetailViewModel.getFlaggedSongs ${result.exception}")
                         }
                         is Resource.Loading -> {
                             state = state.copy(isLoading = result.isLoading)
@@ -376,13 +376,13 @@ class PlaylistDetailViewModel @Inject constructor(
                         is Resource.Success -> {
                             result.data?.toSongUI { false }?.let { songs ->
                                 state = state.copy(songs = songs, totalTime = songs.toDurationString())
-                                L("PlaylistDetailViewModel.getFrequentSongs size ${state.songs.size}")
+                                Log.d("PlaylistDetailViewModel", "PlaylistDetailViewModel.getFrequentSongs size ${state.songs.size}")
                             }
-                            L( "PlaylistDetailViewModel.getFrequentSongs size of network array ${result.networkData?.size}")
+                            Log.d("PlaylistDetailViewModel", "PlaylistDetailViewModel.getFrequentSongs size of network array ${result.networkData?.size}")
                         }
                         is Resource.Error -> {
                             state = state.copy(isLoading = false)
-                            L( "ERROR PlaylistDetailViewModel.getFrequentSongs ${result.exception}")
+                            Log.d("PlaylistDetailViewModel", "ERROR PlaylistDetailViewModel.getFrequentSongs ${result.exception}")
                         }
                         is Resource.Loading -> {
                             state = state.copy(isLoading = result.isLoading)
@@ -402,13 +402,13 @@ class PlaylistDetailViewModel @Inject constructor(
                         is Resource.Success -> {
                             result.data?.toSongUI { false }?.let { songs ->
                                 state = state.copy(songs = songs, totalTime = songs.toDurationString())
-                                L("PlaylistDetailViewModel.getHighestSongs size ${state.songs.size}")
+                                Log.d("PlaylistDetailViewModel", "PlaylistDetailViewModel.getHighestSongs size ${state.songs.size}")
                             }
-                            L( "PlaylistDetailViewModel.getHighestSongs size of network array ${result.networkData?.size}")
+                            Log.d("PlaylistDetailViewModel", "PlaylistDetailViewModel.getHighestSongs size of network array ${result.networkData?.size}")
                         }
                         is Resource.Error -> {
                             state = state.copy(isLoading = false)
-                            L( "ERROR PlaylistDetailViewModel.getHighestSongs ${result.exception}")
+                            Log.d("PlaylistDetailViewModel", "ERROR PlaylistDetailViewModel.getHighestSongs ${result.exception}")
                         }
                         is Resource.Loading -> {
                             state = state.copy(isLoading = result.isLoading)

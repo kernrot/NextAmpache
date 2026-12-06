@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import luci.sixsixsix.mrlog.L
+import android.util.Log
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.domain.common.Constants.REQUEST_LIMIT_ALBUMS
 import luci.sixsixsix.powerampache2.domain.models.AlbumSortOrder
@@ -75,7 +75,7 @@ class AlbumsViewModel @Inject constructor(
                     fetchMoreJob?.cancel()
                     fetchMoreJob = viewModelScope.launch {
                         delay(500)
-                        L("AlbumsEvent.OnBottomListReached")
+                        Log.d("AlbumsViewModel", "AlbumsEvent.OnBottomListReached")
                         state = state.copy(isFetchingMore = true)
                         fetchJob?.cancel()
                         fetchJob = getAlbums(fetchRemote = true, offset = state.albums.size)
@@ -112,13 +112,13 @@ class AlbumsViewModel @Inject constructor(
             when (result) {
                 is Resource.Success -> {
                     result.data?.let { albums ->
-                        L("viewmodel.getAlbums pre filter size ${albums.size}")
+                        Log.d("AlbumsViewModel", "viewmodel.getAlbums pre filter size ${albums.size}")
                         state = when (sort) {
                             AlbumSortOrder.RATING -> state.copy(albums = albums.filter { it.rating > 0 })
                             AlbumSortOrder.AVERAGE_RATING -> state.copy(albums = albums.filter { it.averageRating > 0 })
                             else -> state.copy(albums = albums)
                         }
-                        L("viewmodel.getAlbums size ${state.albums.size}")
+                        Log.d("AlbumsViewModel", "viewmodel.getAlbums size ${state.albums.size}")
                     }
                     isEndOfDataList = ( ((result.networkData?.size ?: 0) < limit) && offset > 0)
                 }
@@ -127,7 +127,7 @@ class AlbumsViewModel @Inject constructor(
                     // TODO set end of data list otherwise keeps fetching? do for other screens too
                     isEndOfDataList = true
                     state = state.copy(isFetchingMore = false, isLoading = false)
-                    L("ERROR AlbumsViewModel ${result.exception}")
+                    Log.d("AlbumsViewModel", "ERROR AlbumsViewModel ${result.exception}")
                 }
 
                 is Resource.Loading -> {
