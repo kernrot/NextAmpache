@@ -14,7 +14,13 @@
                 android:name="media.artist.name"
                 android:key="android.intent.extra.artist" />
             <parameter
+                android:name="musicGroup.name"
+                android:key="android.intent.extra.artist" />
+            <parameter
                 android:name="media.album.name"
+                android:key="android.intent.extra.album" />
+            <parameter
+                android:name="musicAlbum.name"
                 android:key="android.intent.extra.album" />
         </intent>
     </capability>

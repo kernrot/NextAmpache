@@ -24,7 +24,6 @@ package luci.sixsixsix.powerampache2.di
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.session.MediaSession
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -36,7 +35,6 @@ import luci.sixsixsix.powerampache2.player.MusicPlaylistManager
 import luci.sixsixsix.powerampache2.player.PlayerManager
 import luci.sixsixsix.powerampache2.player.SimpleMediaNotificationManager
 import luci.sixsixsix.powerampache2.player.SimpleMediaServiceHandler
-import luci.sixsixsix.powerampache2.player.SimpleMediaSessionCallback
 import javax.inject.Singleton
 
 @Module
@@ -54,17 +52,6 @@ object ServiceModule {
         context = context,
         playerManager = playerManager
     )
-
-    @ServiceScoped
-    @Provides
-    fun provideMediaSession(
-        @ApplicationContext context: Context,
-        playerManager: PlayerManager,
-        mediaSessionCallback: SimpleMediaSessionCallback
-    ) = MediaSession.Builder(context, playerManager.player)
-        .setCallback(mediaSessionCallback)
-        .setSessionActivity(SimpleMediaNotificationManager.notificationPendingIntent(context))
-        .build()
 
     //@ServiceScoped
     @Singleton

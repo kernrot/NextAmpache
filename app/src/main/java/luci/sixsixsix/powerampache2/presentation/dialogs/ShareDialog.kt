@@ -26,9 +26,12 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
 import luci.sixsixsix.powerampache2.R
+import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
 import luci.sixsixsix.powerampache2.presentation.common.TextListItemColoured
 
 @Composable
@@ -45,12 +48,14 @@ fun ShareDialog(
             onDismissRequest()
         },
         content = {
-            Column {
-                TextListItemColoured(buttonShareWebText, onShareWeb)
-                TextListItemColoured(buttonSharePowerAmpacheText, onSharePowerAmpache)
-                TextListItemColoured(buttonCancelText,
-                    colour = MaterialTheme.colorScheme.onPrimary,
-                    onClick = onDismissRequest)
+            CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                Column {
+                    TextListItemColoured(buttonShareWebText, onShareWeb)
+                    TextListItemColoured(buttonSharePowerAmpacheText, onSharePowerAmpache)
+                    TextListItemColoured(buttonCancelText,
+                        colour = MaterialTheme.colorScheme.onPrimary,
+                        onClick = onDismissRequest)
+                }
             }
         }
     )

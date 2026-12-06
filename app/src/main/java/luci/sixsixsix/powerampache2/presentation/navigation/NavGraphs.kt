@@ -24,6 +24,17 @@ object Ampache2NavGraphs {
     //  is declared inside LoggedInScreen and MainContent
     var navigator: DestinationsNavigator? = null
 
+    fun popToMainContent() = try {
+        navigator?.popBackStack(
+            route = luci.sixsixsix.powerampache2.presentation.destinations.MainContentScreenDestination,
+            inclusive = false
+        )
+        true
+    } catch (e: Exception) {
+        L.e(e)
+        false
+    }
+
     fun navigateToAlbum(albumId: String) = try {
         navigator?.navigate(AlbumDetailScreenDestination(albumId = albumId))
         true

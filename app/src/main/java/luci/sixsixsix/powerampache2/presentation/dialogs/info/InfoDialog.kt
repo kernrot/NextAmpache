@@ -356,7 +356,11 @@ fun InfoDialog(
             dismissOnClickOutside = true
         ),
         onDismissRequest = onDismissRequest
-    ) { InfoContent(info, onDismissRequest) }
+    ) {
+        CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+            InfoContent(info, onDismissRequest)
+        }
+    }
 }
 
 @Composable
@@ -429,24 +433,26 @@ fun InfoDialog(
         ),
         onDismissRequest = { onDismissRequest() }
     ) {
-        Card(
-            modifier = Modifier
-                .padding(16.dp),
-            shape = RoundedCornerShape(4.dp),
-        ) {
-            Text(
-                text = info,
+        CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+            Card(
                 modifier = Modifier
-                    .wrapContentSize(Alignment.CenterStart)
-                    .padding(textPaddingVertical)
-                    .verticalScroll(rememberScrollState())
-                    .clickable {
-                        onDismissRequest()
-                    },
-                textAlign = TextAlign.Start,
-                fontWeight = FontWeight.Normal,
-                fontSize = 15.sp
-            )
+                    .padding(16.dp),
+                shape = RoundedCornerShape(4.dp),
+            ) {
+                Text(
+                    text = info,
+                    modifier = Modifier
+                        .wrapContentSize(Alignment.CenterStart)
+                        .padding(textPaddingVertical)
+                        .verticalScroll(rememberScrollState())
+                        .clickable {
+                            onDismissRequest()
+                        },
+                    textAlign = TextAlign.Start,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 15.sp
+                )
+            }
         }
     }
 }

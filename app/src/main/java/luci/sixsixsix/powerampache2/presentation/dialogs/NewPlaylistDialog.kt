@@ -36,18 +36,21 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import luci.sixsixsix.powerampache2.R
+import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
 import luci.sixsixsix.powerampache2.domain.models.PlaylistType
 import luci.sixsixsix.powerampache2.presentation.common.RoundedCornerButton
 
@@ -61,7 +64,9 @@ fun NewPlaylistDialog(
     val radioOptions = listOf(PlaylistType.private, PlaylistType.public)
     var playlistType by remember { mutableStateOf(radioOptions[0]) }
 
+    val scaledDensity = LocalScaledDensity.current
     Dialog(onDismissRequest = { onCancel() }) {
+        CompositionLocalProvider(LocalDensity provides scaledDensity) {
         Card(
             modifier = Modifier
                 .padding(16.dp),
@@ -131,6 +136,7 @@ fun NewPlaylistDialog(
                     }
                 }
             }
+        }
         }
     }
 }

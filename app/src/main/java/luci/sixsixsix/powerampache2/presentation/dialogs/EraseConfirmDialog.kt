@@ -34,14 +34,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
 import luci.sixsixsix.powerampache2.domain.models.Song
 import luci.sixsixsix.powerampache2.presentation.common.RoundedCornerButton
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
@@ -85,9 +88,11 @@ fun EraseConfirmDialog(
     @StringRes buttonOkText: Int = android.R.string.ok,
     @StringRes buttonCancelText: Int = android.R.string.cancel
 ) {
+    val scaledDensity = LocalScaledDensity.current
     AlertDialog(
         icon = null,
         title = {
+            CompositionLocalProvider(LocalDensity provides scaledDensity) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Start
@@ -110,9 +115,10 @@ fun EraseConfirmDialog(
                     fontSize = 17.sp
                 )
             }
-
+            }
         },
         text = {
+            CompositionLocalProvider(LocalDensity provides scaledDensity) {
             Text(
                 text = dialogText,
                 modifier = Modifier
@@ -125,11 +131,13 @@ fun EraseConfirmDialog(
                 fontWeight = FontWeight.Normal,
                 fontSize = 16.sp
             )
+            }
         },
         onDismissRequest = {
             onDismissRequest()
         },
         confirmButton = {
+            CompositionLocalProvider(LocalDensity provides scaledDensity) {
             RoundedCornerButton(
                 text = buttonOkText,
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -138,14 +146,17 @@ fun EraseConfirmDialog(
             ) {
                 onConfirmation()
             }
+            }
         },
         dismissButton = {
+            CompositionLocalProvider(LocalDensity provides scaledDensity) {
             RoundedCornerButton(
                 text = buttonCancelText,
                 contentColor = MaterialTheme.colorScheme.primary,
                 borderEnabled = false
             ) {
                 onDismissRequest()
+            }
             }
         }
     )

@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
+import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
 import luci.sixsixsix.powerampache2.presentation.common.TextWithSubtitle
 
 @Composable
@@ -136,23 +138,25 @@ fun <T> SettingsDropDownMenu(
                     }
                 )
         ) {
-            items.forEach { item ->
-                DropdownMenuItem(
-                    enabled = item.isEnabled,
-                    text = {
-                        TextWithSubtitle(title = item.title, subtitle = item.subtitle,
-                            onClick = {
-                                onItemSelected(item.value)
-                                selectedTextId = item.title
-                                isExpanded = false
-                            })
-                    },
-                    onClick = {
-                        onItemSelected(item.value)
-                        selectedTextId = item.title
-                        isExpanded = false
-                    }
-                )
+            CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                items.forEach { item ->
+                    DropdownMenuItem(
+                        enabled = item.isEnabled,
+                        text = {
+                            TextWithSubtitle(title = item.title, subtitle = item.subtitle,
+                                onClick = {
+                                    onItemSelected(item.value)
+                                    selectedTextId = item.title
+                                    isExpanded = false
+                                })
+                        },
+                        onClick = {
+                            onItemSelected(item.value)
+                            selectedTextId = item.title
+                            isExpanded = false
+                        }
+                    )
+                }
             }
         }
     }

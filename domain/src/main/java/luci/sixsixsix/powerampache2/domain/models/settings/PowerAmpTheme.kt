@@ -24,9 +24,10 @@ package luci.sixsixsix.powerampache2.domain.models.settings
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 
+private const val ID_SYSTEM = "SYSTEM"
 const val ID_DARK = "DARK"
 private const val ID_LIGHT = "LIGHT"
-private const val SETTINGS_DEFAULTS_THEME = ID_DARK
+private const val SETTINGS_DEFAULTS_THEME = ID_SYSTEM
 
 val defaultTheme = PowerAmpTheme.getThemeFromId(SETTINGS_DEFAULTS_THEME)
 
@@ -35,6 +36,9 @@ val defaultTheme = PowerAmpTheme.getThemeFromId(SETTINGS_DEFAULTS_THEME)
  */
 @Parcelize
 sealed class PowerAmpTheme(val themeId: String): Parcelable {
+    @Parcelize
+    data object SYSTEM:
+        PowerAmpTheme(ID_SYSTEM)
     @Parcelize
     data object DARK:
         PowerAmpTheme(ID_DARK)
@@ -49,6 +53,7 @@ sealed class PowerAmpTheme(val themeId: String): Parcelable {
     companion object {
         fun getThemeFromId(themeId: String): PowerAmpTheme =
             when(themeId) {
+                ID_SYSTEM -> SYSTEM
                 ID_DARK -> DARK
                 ID_LIGHT -> LIGHT
                 else -> defaultTheme

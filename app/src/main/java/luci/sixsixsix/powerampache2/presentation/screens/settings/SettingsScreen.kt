@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -73,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import luci.sixsixsix.powerampache2.BuildConfig
+import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
 import luci.sixsixsix.powerampache2.R
 import luci.sixsixsix.powerampache2.common.Constants.IS_AMPACHE_DATA
 import luci.sixsixsix.powerampache2.common.exportAndShareRoomDb
@@ -123,18 +125,28 @@ fun SettingsScreen(
     var showKillDialog by remember { mutableStateOf(false) }
 
     if (showKillDialog) {
+        val scaledDensity = LocalScaledDensity.current
         AlertDialog(
             onDismissRequest = { showKillDialog = false },
-            title = { Text(stringResource(R.string.settings_player_killDialog_title)) },
+            title = {
+                CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                    Text(stringResource(R.string.settings_player_killDialog_title))
+                }
+            },
             confirmButton = {
-                Button(onClick = {
-                    showKillDialog = false
-                    settingsViewModel.onPlayerEvent(PlayerSettingsEvent.OnKillApp)
-                }) { Text(stringResource(android.R.string.yes)) }
+                CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                    Button(onClick = {
+                        showKillDialog = false
+                        settingsViewModel.onPlayerEvent(PlayerSettingsEvent.OnKillApp)
+                    }) { Text(stringResource(android.R.string.yes)) }
+                }
             },
             dismissButton = {
-                Button(onClick = { showKillDialog = false }) {
-                    Text(stringResource(android.R.string.no)) }
+                CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                    Button(onClick = { showKillDialog = false }) {
+                        Text(stringResource(android.R.string.no))
+                    }
+                }
             }
         )
     }
@@ -634,6 +646,7 @@ fun SettingsThemeSelector(
 ) {
     // all the theme options in the defined order
     val themes = listOf(
+        PowerAmpTheme.SYSTEM,
         PowerAmpTheme.DARK,
         PowerAmpTheme.LIGHT
     )

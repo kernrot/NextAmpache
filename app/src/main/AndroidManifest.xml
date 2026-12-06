@@ -106,9 +106,11 @@
                 android:name="androidx.car.app.launchable"
                 android:value="true" />
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
                 <action android:name="android.support.v4.media.MediaBrowserCompat" />
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
             </intent-filter>
         </service>
 
@@ -124,6 +126,12 @@
             android:authorities="${applicationId}.androidx-startup"
             android:name="androidx.startup.InitializationProvider"
             tools:node="remove"/>
+
+        <!-- AAOS ARTWORK PROVIDER -->
+        <provider
+            android:name=".player.ArtworkContentProvider"
+            android:authorities="${applicationId}.artwork"
+            android:exported="true" />
 
         <!-- FILE SHARING/EXPORTING -->
         <provider

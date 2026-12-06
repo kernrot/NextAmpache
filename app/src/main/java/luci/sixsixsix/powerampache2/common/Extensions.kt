@@ -50,6 +50,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.IntSize
@@ -233,7 +234,12 @@ fun getVersionInfoString(context: Context) = try {
 
 @Composable
 @ReadOnlyComposable
-fun fontDimensionResource(@DimenRes id: Int) = dimensionResource(id = id).value.sp
+fun fontDimensionResource(@DimenRes id: Int): TextUnit {
+    val resources = LocalContext.current.resources
+    val px = resources.getDimension(id)
+    val systemFontDensity = resources.displayMetrics.density * resources.configuration.fontScale
+    return (px / systemFontDensity).sp
+}
 
 
 @ColorInt

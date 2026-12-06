@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import luci.sixsixsix.mrlog.L
+import luci.sixsixsix.powerampache2.common.Pa2Config
 import luci.sixsixsix.powerampache2.domain.common.Constants
 import luci.sixsixsix.powerampache2.common.Resource
 import luci.sixsixsix.powerampache2.data.common.Constants.ALLOW_LOCAL_CONFIG
@@ -134,21 +135,26 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     private suspend fun initialize() {
-        Constants.config = try {
-            getLocalConfigUrl()?.let { configUrl ->
-                // try with local config first
-                api.getConfig(configUrl).toPa2Config(configProvider)
-            } ?: api.getConfig(configProvider.CONFIG_URL).toPa2Config(configProvider)
-        } catch (e: Exception) {
-            L.e(e)
+        Constants.config = fetchConfig()
+        Constants.setConfig(Constants.config)
+    }
+
+    private suspend fun fetchConfig(): Pa2Config {
+        getLocalConfigUrl()?.let { configUrl ->
             try {
-                api.getConfig(configProvider.CONFIG_URL).toPa2Config(configProvider)
-            } catch (ee: Exception) {
-                L.e(ee)
-                configProvider.defaultPa2Config()
+                return api.getConfig(configUrl).toPa2Config(configProvider)
+            } catch (e: Exception) {
+                L.d("Local config not available at $configUrl: ${e.message}")
             }
         }
-        Constants.setConfig(Constants.config)
+
+        try {
+            return api.getConfig(configProvider.CONFIG_URL).toPa2Config(configProvider)
+        } catch (e: Exception) {
+            L.d("Remote config not available at ${configProvider.CONFIG_URL}: ${e.message}")
+        }
+
+        return configProvider.defaultPa2Config()
     }
 
     /**
@@ -156,12 +162,12 @@ class MusicRepositoryImpl @Inject constructor(
      *  also, use takeIf {
      */
     private suspend fun getLocalConfigUrl() = if (ALLOW_LOCAL_CONFIG) {
-        dao.getCredentials()?.serverUrl?.let { baseUrl ->
+        dao.getCredentials()?.serverUrl?.takeIf { it.isNotBlank() }?.let { baseUrl ->
             val sb = StringBuilder()
             if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://")) {
                 if (baseUrl.isIpAddress()) { sb.append("http://") } else { sb.append("https://") }
             }
-            sb.append(baseUrl)
+            sb.append(baseUrl.removeSuffix("/"))
             sb.append(LOCAL_CONFIG_PATH)
             sb.toString()
         }

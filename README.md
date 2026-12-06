@@ -4,21 +4,29 @@ This repository is a streamlined Android Automotive OS (AAOS) fork of [icefields
 
 ### Key Differences vs. Upstream Power Ampache 2
 
-- **Native AAOS Target:** Built specifically for Android Automotive OS under `de.kernrot.powerampache.AAOS` (`CAR_LAUNCHER`, `distractionOptimized="true"` for uninterrupted in-drive operation, no Android Auto phone-projection metadata conflicts) targeting `targetSdk = 36` with full `enableEdgeToEdge()` and system-bar / display-cutout inset handling.
+#### Changes for Running on Android Automotive OS (AAOS)
+- **Native AAOS Target:** Built specifically for Android Automotive OS under `de.kernrot.powerampache.AAOS` (`CAR_LAUNCHER`, `distractionOptimized="true"` for uninterrupted in-drive operation, no Android Auto phone-projection metadata conflicts), targeting `targetSdk = 36` with `enableEdgeToEdge()` and system-bar / display-cutout inset handling.
+- **Media Widget and AAOS Media Center:**
+  - `SimpleMediaService` runs as a `MediaLibraryService` with `androidx.car.app.launchable="true"` and `android:appCategory="audio"`, exposing a browsable **Playlist** tab (current queue with live `notifyChildrenChanged` updates and Quick Play fallback), track playback resolution (`onGetItem`, `onAddMediaItems`, `onSetMediaItems`), and Media Center search (`onSearch`, `onGetSearchResult`).
+  - Native AAOS artwork delivery via `ArtworkContentProvider` (`content://${applicationId}.artwork`) and `CoilBitmapLoader` (`CacheBitmapLoader`), supplying cached album artwork to the AAOS home-screen media widget, Media Center mini-player, and playlist tracks.
+- **Gemini / Google Assistant in the Car:**
+  - Voice playback and App Actions (e.g., *"Play [song / artist / album] with NextAmpache"*) via `VoiceSearchPlaybackResolver`, `shortcuts.xml` (`PLAY_MEDIA`, `GET_THING`, `OPEN_APP_FEATURE`, static shortcuts), `MediaLibraryService.MediaLibrarySession.Callback` (`onSetMediaItems`, `onPlaybackResumption`), and `MainActivity` action intents (`MEDIA_PLAY_FROM_SEARCH`, `ACTION_SEARCH`, `ACTION_OPEN_FEATURE`, `ACTION_QUICK_PLAY`, `ACTION_PLAY_PAUSE`, `ACTION_NEXT`, `ACTION_PREVIOUS`).
+
+#### Layout Changes for Improved UI on AAOS with Less Distraction
+- **Automotive Mini-Player:** Fixed bottom mini-player with large circular **Play** and ringed **Next** buttons, **Playlist** (German: *Wiedergabeliste*) toggle, and integrated **Search** button (auto-focusing the input field and raising the keyboard).
+- **Reduced Top-Bar Clutter:** Removed redundant Search, Queue, and Quick Play icons from the top app bar.
+- **Mutually Exclusive Context Views:** Opening Search, Playlist/Queue, or Song/Artist/Album info automatically closes any other open context view so only one overlay is active at a time.
+- **Unified Media Info Dialogs:** `MediaInfoDialogContainer` unifies Song, Artist, and Album info dialogs with a compact header, type badge, close button, and structured tonal section cards.
+- **Consistent UI Scaling / DPI (`100%`–`200%`):** Configurable AAOS UI scaling applies across the main UI, separate popup and dialog windows (expanded search bar, search results, info/share/playlist/confirmation dialogs, dropdown menus), and all `fontDimensionResource` text labels (including search genre tiles).
+
+#### Other Changes
 - **Streaming-Only Architecture:** Podcasts, episodes, offline mode, and song downloads are completely removed across `domain`, `data-ampache`, and `app` (Room schema v88 with auto-migration dropping `DownloadedSongEntity`).
-- **Self-Contained Theming and UI Scaling:** `PowerAmpache2Theme` is incorporated directly into `:app` (no external git submodule) with `Dark` and `Light` themes only, alongside configurable AAOS UI scaling (`100%`–`200%`).
-- **Automotive-Optimized UI:**
-  - Fixed bottom mini-player with large circular **Play** and ringed **Next** buttons, **Playlist** (German: *Wiedergabeliste*) toggle, and integrated **Search** button (auto-focusing the input field and raising the keyboard).
-  - Cleaned-up top bar without redundant Search, Queue, and Quick Play icons.
-  - Unified `MediaInfoDialogContainer` for Song, Artist, and Album info dialogs with compact header, type badge, close button, and structured tonal section cards.
-- **AAOS Media Widget and Gemini / Google Assistant Actions:**
-  - `SimpleMediaService` is opted in for the AAOS home-screen media widget (`androidx.car.app.launchable="true"`, `android:appCategory="audio"`).
-  - Voice playback and App Actions via `shortcuts.xml` (`PLAY_MEDIA`, `GET_THING`, `OPEN_APP_FEATURE`, static shortcuts), `MediaSession.Callback` (`onSetMediaItems`, `onPlaybackResumption`), and `MainActivity` action intents (`MEDIA_PLAY_FROM_SEARCH`, `ACTION_SEARCH`, `ACTION_OPEN_FEATURE`, `ACTION_QUICK_PLAY`, `ACTION_PLAY_PAUSE`, `ACTION_NEXT`, `ACTION_PREVIOUS`).
+- **Self-Contained Theming:** `PowerAmpache2Theme` is incorporated directly into `:app` (no external git submodule) and follows the system Dark/Light theme by default (`System`, `Dark`, and `Light`; Material You dynamic colors removed).
 
 ---
 
 <div align="center">
-<h1> Power Ampache 2 - Fork for AAOS Android Automotive Platform</h1>
+<h1> NextAmpache - a Power Ampache 2 Fork for AAOS Android Automotive Platform</h1>
 
   <p>
   Fork of the popular ampache app (<a href="https://github.com/icefields/Power-Ampache-2/">icefields/Power-Ampache-2</a>) <br />

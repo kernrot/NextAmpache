@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.StarRating
+import luci.sixsixsix.powerampache2.player.ArtworkContentProvider
 import luci.sixsixsix.powerampache2.presentation.models.PlayableUI
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 
@@ -19,7 +20,7 @@ fun SongUI.toMediaItem(songUri: String) = MediaItem.Builder()
             .setDiscNumber(disk)
             .setWriter(composer)
             .setRecordingYear(year)
-            .setArtworkUri(if (imageUrl.isNotBlank()) Uri.parse(imageUrl) else null)
+            .setArtworkUri(ArtworkContentProvider.buildContentUri(imageUrl))
             .setAlbumTitle(album.name)
             .setArtist(artist.name)
             .setSubtitle(artist.name)

@@ -36,6 +36,7 @@ val streamQualityDropdownItems = listOf(
 
 
 val themesDropDownItems = listOf(
+    PowerAmpTheme.SYSTEM.toPowerAmpacheDropdownItem(),
     PowerAmpTheme.DARK.toPowerAmpacheDropdownItem(),
     PowerAmpTheme.LIGHT.toPowerAmpacheDropdownItem(),
 )
@@ -47,11 +48,13 @@ fun StreamingQuality.toPowerAmpacheDropdownItem() =
     PowerAmpacheDropdownItem(title = getTitleRes(), subtitle = getDescriptionRes(), value = this)
 
 fun PowerAmpTheme.getTitleRes() = when(this) {
+    PowerAmpTheme.SYSTEM -> R.string.theme_system_title
     PowerAmpTheme.DARK -> R.string.theme_dark_title
     PowerAmpTheme.LIGHT -> R.string.theme_light_title
 }
 
 fun PowerAmpTheme.isThemeAvailable() = when(this) {
+    PowerAmpTheme.SYSTEM -> true
     PowerAmpTheme.DARK -> true
     PowerAmpTheme.LIGHT -> true
 }

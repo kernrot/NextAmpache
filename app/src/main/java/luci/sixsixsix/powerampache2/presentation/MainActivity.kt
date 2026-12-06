@@ -31,6 +31,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.OptIn
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -93,6 +94,7 @@ class MainActivity : ComponentActivity() {
 
             val localSettingsState by settingsViewModel.localSettingsStateFlow.collectAsState()
             val isDarkTheme = when (localSettingsState.theme) {
+                PowerAmpTheme.SYSTEM -> isSystemInDarkTheme()
                 PowerAmpTheme.DARK -> true
                 PowerAmpTheme.LIGHT -> false
             }

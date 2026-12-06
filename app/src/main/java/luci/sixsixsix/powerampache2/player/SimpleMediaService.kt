@@ -23,55 +23,91 @@ package luci.sixsixsix.powerampache2.player
 
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CacheBitmapLoader
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import luci.sixsixsix.mrlog.L
+import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import javax.inject.Inject
 
 @UnstableApi
 @AndroidEntryPoint
-class SimpleMediaService: MediaSessionService() {
-    @Inject
-    lateinit var mediaSession: MediaSession
-
+class SimpleMediaService : MediaLibraryService() {
     @Inject
     lateinit var notificationManager: SimpleMediaNotificationManager
 
     @Inject
     lateinit var playerManager: PlayerManager
 
+    @Inject
+    lateinit var playlistManager: MusicPlaylistManager
+
+    @Inject
+    lateinit var mediaSessionCallback: SimpleMediaSessionCallback
+
+    private lateinit var mediaLibrarySession: MediaLibrarySession
+    private val serviceScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+
     override fun onCreate() {
         super.onCreate()
         isRunning = true
         L("SERVICE- onCreate")
+        mediaLibrarySession = MediaLibrarySession.Builder(
+            this,
+            playerManager.player,
+            mediaSessionCallback
+        )
+            .setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this)))
+            .setSessionActivity(SimpleMediaNotificationManager.notificationPendingIntent(this))
+            .build()
+
         notificationManager.startNotificationService(
             mediaSessionService = this,
-            mediaSession = mediaSession
+            mediaSession = mediaLibrarySession
         )
+
+        serviceScope.launch {
+            playlistManager.currentQueueState.collect { queue ->
+                val count = queue.filterIsInstance<SongUI>().size
+                mediaLibrarySession.notifyChildrenChanged(
+                    SimpleMediaSessionCallback.CURRENT_PLAYLIST_ID,
+                    count,
+                    null
+                )
+            }
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
         L("SERVICE- DESTROY")
-        mediaSession.run {
-            if (player.playbackState != Player.STATE_IDLE) {
-                //player.seekTo(0)
-                player.playWhenReady = false
-                player.stop()
+        serviceScope.cancel()
+        if (::mediaLibrarySession.isInitialized) {
+            mediaLibrarySession.run {
+                if (player.playbackState != Player.STATE_IDLE) {
+                    player.playWhenReady = false
+                    player.stop()
+                }
+                try {
+                    playerManager.releasePlayer()
+                } catch (e: Exception) {
+                    L(e)
+                }
+                release()
             }
-            try {
-                playerManager.releasePlayer()
-            } catch (e: Exception) {
-                L(e)
-            }
-            release()
         }
         notificationManager.stopNotificationService(this)
         isRunning = false
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession =
+        mediaLibrarySession
 
     companion object {
         @Volatile

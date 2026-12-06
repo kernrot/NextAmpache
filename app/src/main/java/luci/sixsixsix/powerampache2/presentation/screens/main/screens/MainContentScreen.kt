@@ -402,44 +402,46 @@ fun MainSearchBar(
 
     SearchBar(
         inputField = {
-            SearchBarDefaults.InputField(
-                modifier = Modifier.focusRequester(inputFocusRequester),
-                query = state.searchQuery,
-                onQueryChange = {
-                    mainViewModel.onEvent(MainEvent.OnSearchQueryChange(it))
-                },
-                onSearch = {
-                    onActiveChange(true)
-                    controller?.hide()
-                },
-                expanded = isActive,
-                onExpandedChange = {
-                    onActiveChange(it)
-                    if (!it) { mainViewModel.onEvent(MainEvent.OnSearchQueryChange("")) }
-                },
-                enabled = true,
-                placeholder = {
-                    Text(text = stringResource(id = R.string.topBar_search_hint), maxLines = 1)
-                },
-                leadingIcon = {
-                    Row(modifier = Modifier.wrapContentSize()) {
-                        CircleBackButton(background = Color.Transparent) {
-                            if (searchViewModel.state.isNoSearch) {
-                                onActiveChange(false)
+            CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+                SearchBarDefaults.InputField(
+                    modifier = Modifier.focusRequester(inputFocusRequester),
+                    query = state.searchQuery,
+                    onQueryChange = {
+                        mainViewModel.onEvent(MainEvent.OnSearchQueryChange(it))
+                    },
+                    onSearch = {
+                        onActiveChange(true)
+                        controller?.hide()
+                    },
+                    expanded = isActive,
+                    onExpandedChange = {
+                        onActiveChange(it)
+                        if (!it) { mainViewModel.onEvent(MainEvent.OnSearchQueryChange("")) }
+                    },
+                    enabled = true,
+                    placeholder = {
+                        Text(text = stringResource(id = R.string.topBar_search_hint), maxLines = 1)
+                    },
+                    leadingIcon = {
+                        Row(modifier = Modifier.wrapContentSize()) {
+                            CircleBackButton(background = Color.Transparent) {
+                                if (searchViewModel.state.isNoSearch) {
+                                    onActiveChange(false)
+                                }
+                                searchViewModel.onEvent(SearchViewEvent.Clear)
+                                mainViewModel.onEvent(MainEvent.OnSearchQueryChange(""))
+                                controller?.hide()
                             }
-                            searchViewModel.onEvent(SearchViewEvent.Clear)
-                            mainViewModel.onEvent(MainEvent.OnSearchQueryChange(""))
-                            controller?.hide()
                         }
-                    }
-                },
-                colors = SearchBarDefaults.inputFieldColors(
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                    },
+                    colors = SearchBarDefaults.inputFieldColors(
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                    )
                 )
-            )
+            }
         },
         expanded = isActive,
         onExpandedChange = {
@@ -451,12 +453,14 @@ fun MainSearchBar(
             containerColor = MaterialTheme.colorScheme.additionalColours.surfaceContainerHigh
         )
     ) {
-        SearchResultsScreen(
-            modifier = modifier,
-            navigator = navigator,
-            mainViewModel = mainViewModel,
-            searchViewModel = searchViewModel
-        )
+        CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+            SearchResultsScreen(
+                modifier = modifier,
+                navigator = navigator,
+                mainViewModel = mainViewModel,
+                searchViewModel = searchViewModel
+            )
+        }
     }
 }
 

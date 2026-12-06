@@ -130,38 +130,53 @@ fun MainViewModel.handleEvent(event: MainEvent, context: Context) {
         MainEvent.OpenQueue -> {
             if (state.isQueueOpen) {
                 state = state.copy(isQueueOpen = false)
-                Ampache2NavGraphs.navigator?.navigateUp()
+                Ampache2NavGraphs.popToMainContent()
             } else {
-                state = state.copy(isQueueOpen = true, isSongDetailOpen = false)
+                state = state.copy(isQueueOpen = true, isSongDetailOpen = false, isSearchOpen = false)
+                Ampache2NavGraphs.popToMainContent()
                 Ampache2NavGraphs.navigateToQueue()
             }
         }
         MainEvent.OpenSongDetail -> {
             if (state.isSongDetailOpen) {
                 state = state.copy(isSongDetailOpen = false)
-                Ampache2NavGraphs.navigator?.navigateUp()
+                Ampache2NavGraphs.popToMainContent()
             } else {
-                state = state.copy(isSongDetailOpen = true, isQueueOpen = false)
+                state = state.copy(isSongDetailOpen = true, isQueueOpen = false, isSearchOpen = false)
+                Ampache2NavGraphs.popToMainContent()
                 Ampache2NavGraphs.navigateToSongDetail()
             }
         }
         MainEvent.ToggleSearch -> {
             val opening = !state.isSearchOpen
-            if (opening && (state.isQueueOpen || state.isSongDetailOpen)) {
+            if (opening) {
                 state = state.copy(isQueueOpen = false, isSongDetailOpen = false, isSearchOpen = true)
-                Ampache2NavGraphs.navigator?.navigateUp()
+                Ampache2NavGraphs.popToMainContent()
             } else {
-                state = state.copy(isSearchOpen = opening)
+                state = state.copy(isSearchOpen = false)
             }
         }
         is MainEvent.SetQueueOpen -> {
-            state = state.copy(isQueueOpen = event.isOpen)
+            state = if (event.isOpen) {
+                state.copy(isQueueOpen = true, isSongDetailOpen = false, isSearchOpen = false)
+            } else {
+                state.copy(isQueueOpen = false)
+            }
         }
         is MainEvent.SetSongDetailOpen -> {
-            state = state.copy(isSongDetailOpen = event.isOpen)
+            state = if (event.isOpen) {
+                state.copy(isSongDetailOpen = true, isQueueOpen = false, isSearchOpen = false)
+            } else {
+                state.copy(isSongDetailOpen = false)
+            }
         }
         is MainEvent.SetSearchOpen -> {
-            state = state.copy(isSearchOpen = event.isOpen)
+            if (event.isOpen) {
+                state = state.copy(isSearchOpen = true, isQueueOpen = false, isSongDetailOpen = false)
+                Ampache2NavGraphs.popToMainContent()
+            } else {
+                state = state.copy(isSearchOpen = false)
+            }
         }
         is MainEvent.PlayFromVoiceSearch -> viewModelScope.launch {
             startPlayLoading()

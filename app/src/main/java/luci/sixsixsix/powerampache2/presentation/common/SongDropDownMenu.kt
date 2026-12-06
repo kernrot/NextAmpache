@@ -41,6 +41,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import luci.sixsixsix.powerampache2.R
+import luci.sixsixsix.powerampache2.presentation.LocalScaledDensity
 import luci.sixsixsix.powerampache2.common.fontDimensionResource
 import luci.sixsixsix.powerampache2.common.isAutomotive
 import luci.sixsixsix.powerampache2.presentation.common.songitem.SongItemEvent
@@ -75,47 +77,49 @@ fun SongDropDownMenu(
         ),
         onDismissRequest = onDismissRequest
     ) {
-        SongDropDownMenuItem(
-            text = R.string.dropdownMenu_item_playNext,
-            iconImageVector = Icons.Default.PlaylistPlay
-        ) {
-            songItemEventListener(SongItemEvent.PLAY_NEXT)
-        }
-        SongDropDownMenuItem(
-            text = R.string.dropdownMenu_item_addToQueue,
-            iconImageVector = Icons.Default.QueueMusic
-        ) {
-            songItemEventListener(SongItemEvent.ADD_SONG_TO_QUEUE)
-        }
-        SongDropDownMenuItem(
-            text = R.string.dropdownMenu_item_addToPlaylist,
-            iconImageVector = Icons.Default.PlaylistAdd
-        ) {
-            songItemEventListener(SongItemEvent.ADD_SONG_TO_PLAYLIST)
-        }
-        SongDropDownMenuItem(
-            text = R.string.dropdownMenu_item_goToAlbum,
-            iconImageVector = Icons.Default.Album
-        ) {
-            songItemEventListener(SongItemEvent.GO_TO_ALBUM)
-        }
-        SongDropDownMenuItem(
-            text = R.string.dropdownMenu_item_goToArtist,
-            iconImageVector = Icons.Default.Audiotrack
-        ) {
-            songItemEventListener(SongItemEvent.GO_TO_ARTIST)
-        }
-        SongDropDownMenuItem(
-            text = R.string.dropdownMenu_item_share,
-            iconImageVector = Icons.Default.Share
-        ) {
-            songItemEventListener(SongItemEvent.SHARE_SONG)
-        }
-        SongDropDownMenuItem(
-            text = R.string.dropdownMenu_item_song_info,
-            iconImageVector = Icons.Outlined.Info
-        ) {
-            songItemEventListener(SongItemEvent.SHOW_SONG_INFO)
+        CompositionLocalProvider(LocalDensity provides LocalScaledDensity.current) {
+            SongDropDownMenuItem(
+                text = R.string.dropdownMenu_item_playNext,
+                iconImageVector = Icons.Default.PlaylistPlay
+            ) {
+                songItemEventListener(SongItemEvent.PLAY_NEXT)
+            }
+            SongDropDownMenuItem(
+                text = R.string.dropdownMenu_item_addToQueue,
+                iconImageVector = Icons.Default.QueueMusic
+            ) {
+                songItemEventListener(SongItemEvent.ADD_SONG_TO_QUEUE)
+            }
+            SongDropDownMenuItem(
+                text = R.string.dropdownMenu_item_addToPlaylist,
+                iconImageVector = Icons.Default.PlaylistAdd
+            ) {
+                songItemEventListener(SongItemEvent.ADD_SONG_TO_PLAYLIST)
+            }
+            SongDropDownMenuItem(
+                text = R.string.dropdownMenu_item_goToAlbum,
+                iconImageVector = Icons.Default.Album
+            ) {
+                songItemEventListener(SongItemEvent.GO_TO_ALBUM)
+            }
+            SongDropDownMenuItem(
+                text = R.string.dropdownMenu_item_goToArtist,
+                iconImageVector = Icons.Default.Audiotrack
+            ) {
+                songItemEventListener(SongItemEvent.GO_TO_ARTIST)
+            }
+            SongDropDownMenuItem(
+                text = R.string.dropdownMenu_item_share,
+                iconImageVector = Icons.Default.Share
+            ) {
+                songItemEventListener(SongItemEvent.SHARE_SONG)
+            }
+            SongDropDownMenuItem(
+                text = R.string.dropdownMenu_item_song_info,
+                iconImageVector = Icons.Outlined.Info
+            ) {
+                songItemEventListener(SongItemEvent.SHOW_SONG_INFO)
+            }
         }
     }
 }
