@@ -11,6 +11,7 @@
 
 /*/tmp
 /app/tmp/
+/app/*/*/mapping.txt
 /tmp/
 
 .DS_Store
@@ -20,3 +21,4 @@
 .cxx
 local.properties
 secrets.properties
+

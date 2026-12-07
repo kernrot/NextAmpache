@@ -138,6 +138,12 @@
 
 -keep class com.ramcosta.composedestinations.generated.** { *; }
 -keep class luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.CheckCustomStoragePermissionDialogKt { *; }
+-keep class luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.MainContentMenuItem** { *; }
+-keep class luci.sixsixsix.powerampache2.presentation.models.** { *; }
 -keep class luci.sixsixsix.powerampache2.domain.models.** { *; }
+-keep class luci.sixsixsix.powerampache2.domain.common.Pa2Config { *; }
+-keep class luci.sixsixsix.powerampache2.domain.errors.** { *; }
 -keep class luci.sixsixsix.powerampache2.data.remote.dto.** { *; }
+-keep class luci.sixsixsix.powerampache2.data.local.** { *; }
+-keep class luci.sixsixsix.powerampache2.data.plugins.** { *; }
 -keep class luci.sixsixsix.powerampache2.player.ArtworkContentProvider { *; }
