@@ -22,49 +22,58 @@
 package luci.sixsixsix.powerampache2.presentation.screens_detail.song_detail.components
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Audiotrack
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import luci.sixsixsix.powerampache2.R
+import luci.sixsixsix.powerampache2.common.fontDimensionResource
 import luci.sixsixsix.powerampache2.common.isAutomotive
 import luci.sixsixsix.powerampache2.presentation.common.LikeButton
 
 enum class SongDetailButtonEvents {
     FAVOURITE_SONG,
     GO_TO_ALBUM,
-    GO_TO_ARTIST,
-    SHOW_INFO
+    GO_TO_ARTIST
 }
 
 @Composable
 fun SongDetailButtonRow(
+    artistName: String,
+    songTitle: String,
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     isFavourite: Boolean = false,
@@ -76,118 +85,179 @@ fun SongDetailButtonRow(
     val isAutomotive = context.isAutomotive
     val isLargeDisplay = isAutomotive || configuration.screenWidthDp >= 800
 
-    val totalButtons = 4
-    val screenW = configuration.screenWidthDp.toFloat()
-    val btnModifier = Modifier.width((screenW / totalButtons).dp)
-
-    val iconSize = if (isLargeDisplay) 32.dp else 24.dp
+    val iconSize = if (isLargeDisplay) 28.dp else 22.dp
     val fontSize = if (isLargeDisplay) 15.sp else 12.sp
+    val likeButtonSize = if (isLargeDisplay) 44.dp else 36.dp
+    val dividerHeight = if (isLargeDisplay) 30.dp else 24.dp
+    val dividerSpacing = if (isLargeDisplay) 12.dp else 8.dp
+    val dividerColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+    val titleLine = listOf(songTitle, artistName).filter { it.isNotBlank() }.joinToString(" • ")
 
-    Row(
-        modifier = modifier
-            .padding(horizontal = dimensionResource(R.dimen.albumDetailScreen_infoSection_chipsRow_padding))
-            .padding(bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceAround
+    Column(
+        modifier = modifier.fillMaxWidth()
     ) {
-        // 1. Like / Favourite
-        Column(
-            modifier = btnModifier,
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+        // Row 1 (top): Song badge + actual song info
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            LikeButton(
-                modifier = Modifier.size(if (isLargeDisplay) 44.dp else 36.dp),
-                isLikeLoading = isLikeLoading,
-                isFavourite = isFavourite
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
             ) {
-                eventListener(SongDetailButtonEvents.FAVOURITE_SONG)
+                Text(
+                    text = "Song",
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                )
             }
+
+            Spacer(modifier = Modifier.width(dividerSpacing))
+            Box(
+                modifier = Modifier
+                    .height(22.dp)
+                    .width(1.dp)
+                    .background(dividerColor)
+            )
+            Spacer(modifier = Modifier.width(dividerSpacing))
+
             Text(
-                text = stringResource(id = R.string.home_section_title_flagged),
-                fontSize = fontSize,
+                text = titleLine,
                 fontWeight = FontWeight.SemiBold,
+                fontSize = fontDimensionResource(id = R.dimen.player_songTitle_size),
+                color = MaterialTheme.colorScheme.onSurface,
+                overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
-                color = tint
+                modifier = Modifier
+                    .weight(1f)
+                    .basicMarquee()
             )
         }
 
-        // 2. Info
-        PlayerButton(
-            text = R.string.player_buttonText_info,
-            icon = Icons.Outlined.Info,
-            tint = tint,
-            iconSize = iconSize,
-            fontSize = fontSize,
-            modifier = btnModifier
-        ) {
-            eventListener(SongDetailButtonEvents.SHOW_INFO)
-        }
+        Spacer(modifier = Modifier.height(6.dp))
 
-        // 3. Album
-        PlayerButton(
-            text = R.string.player_buttonText_album,
-            icon = Icons.Outlined.Album,
-            tint = tint,
-            iconSize = iconSize,
-            fontSize = fontSize,
-            modifier = btnModifier
+        // Row 2 (bottom): all buttons (Like | Artist | Album)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            eventListener(SongDetailButtonEvents.GO_TO_ALBUM)
-        }
+            // 1. Like / Favourite
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { eventListener(SongDetailButtonEvents.FAVOURITE_SONG) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                LikeButton(
+                    modifier = Modifier.size(likeButtonSize),
+                    isLikeLoading = isLikeLoading,
+                    isFavourite = isFavourite
+                ) {
+                    eventListener(SongDetailButtonEvents.FAVOURITE_SONG)
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(id = R.string.home_section_title_flagged),
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = tint
+                )
+            }
 
-        // 4. Artist
-        PlayerButton(
-            text = R.string.player_buttonText_artist,
-            icon = Icons.Outlined.Audiotrack,
-            tint = tint,
-            iconSize = iconSize,
-            fontSize = fontSize,
-            modifier = btnModifier
-        ) {
-            eventListener(SongDetailButtonEvents.GO_TO_ARTIST)
+            Box(
+                modifier = Modifier
+                    .height(dividerHeight)
+                    .width(1.dp)
+                    .background(dividerColor)
+            )
+
+            // 2. Artist button
+            PlayerDividerButton(
+                text = R.string.player_buttonText_artist,
+                icon = Icons.Outlined.Audiotrack,
+                tint = tint,
+                iconSize = iconSize,
+                fontSize = fontSize,
+                modifier = Modifier.weight(1f)
+            ) {
+                eventListener(SongDetailButtonEvents.GO_TO_ARTIST)
+            }
+
+            Box(
+                modifier = Modifier
+                    .height(dividerHeight)
+                    .width(1.dp)
+                    .background(dividerColor)
+            )
+
+            // 3. Album button
+            PlayerDividerButton(
+                text = R.string.player_buttonText_album,
+                icon = Icons.Outlined.Album,
+                tint = tint,
+                iconSize = iconSize,
+                fontSize = fontSize,
+                modifier = Modifier.weight(1f)
+            ) {
+                eventListener(SongDetailButtonEvents.GO_TO_ALBUM)
+            }
         }
     }
 }
 
 @Composable
-fun PlayerButton(
-    modifier: Modifier,
+private fun PlayerDividerButton(
     @StringRes text: Int,
     icon: ImageVector,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     iconSize: Dp = 24.dp,
-    fontSize: TextUnit = 12.sp,
+    fontSize: TextUnit = 13.sp,
     @StringRes contentDescription: Int = text,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
-        IconButton(onClick = onClick) {
-            Icon(
-                tint = tint,
-                imageVector = icon,
-                contentDescription = stringResource(id = contentDescription),
-                modifier = Modifier.size(iconSize)
-            )
-        }
+        Icon(
+            tint = tint,
+            imageVector = icon,
+            contentDescription = stringResource(id = contentDescription),
+            modifier = Modifier.size(iconSize)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = stringResource(id = text),
             fontSize = fontSize,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             color = tint
         )
     }
 }
 
 @Composable
-@Preview(widthDp = 400, heightDp = 200)
+@Preview(widthDp = 800, heightDp = 80)
 fun PreviewSongDetailButtonRow() {
     SongDetailButtonRow(
+        artistName = "Megadeth",
+        songTitle = "Blood of Heroes",
         modifier = Modifier.fillMaxWidth()
     ) { }
 }

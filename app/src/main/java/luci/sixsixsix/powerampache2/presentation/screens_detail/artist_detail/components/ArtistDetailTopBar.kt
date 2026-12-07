@@ -24,15 +24,17 @@ package luci.sixsixsix.powerampache2.presentation.screens_detail.artist_detail.c
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
@@ -62,15 +64,20 @@ fun ArtistDetailTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     onRightIconClick: () -> Unit
 ) {
-    LargeTopAppBar(
-        modifier = Modifier.background(Color.Transparent),
-        colors = TopAppBarDefaults.largeTopAppBarColors(
+    TopAppBar(
+        modifier = Modifier
+            .background(Color.Transparent)
+            .clickable { navigator.navigateUp() },
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             scrolledContainerColor = MaterialTheme.colorScheme.surface,
         ),
         title = {
             Text(
-                modifier = Modifier.basicMarquee().padding(15.dp),
+                modifier = Modifier
+                    .basicMarquee()
+                    .padding(horizontal = 8.dp),
                 text = artist.name,
                 maxLines = 1,
                 fontWeight = FontWeight.Normal,
@@ -83,7 +90,6 @@ fun ArtistDetailTopBar(
                     )
                 ),
                 fontSize = fontDimensionResource(id = R.dimen.albumDetail_title_fontSize)
-
             )
         },
         navigationIcon = {

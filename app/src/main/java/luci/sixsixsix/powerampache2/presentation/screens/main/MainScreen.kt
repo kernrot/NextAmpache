@@ -34,7 +34,6 @@ import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.delay
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.LoggedInScreen
 import luci.sixsixsix.powerampache2.presentation.screens.main.screens.LoginScreen
-import luci.sixsixsix.powerampache2.presentation.screens.main.screens.components.LoadingShimmerScreen
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainViewModel
 import luci.sixsixsix.powerampache2.presentation.screens.settings.SettingsViewModel
 
@@ -56,16 +55,10 @@ fun MainScreen(
         loginScreenVisible = shouldShowLoginScreen
     }
 
-    if (authViewModel.state.isLoading) {
-        LoadingShimmerScreen()
-    } else {
-        if (session != null) {
-            LoggedInScreen(mainViewModel, authViewModel, settingsViewModel)
-            loginScreenVisible = false
-        } else {
-            if (loginScreenVisible && shouldShowLoginScreen) {
-                LoginScreen(viewModel = authViewModel, settingsViewModel = settingsViewModel)
-            }
-        }
+    if (session != null) {
+        LoggedInScreen(mainViewModel, authViewModel, settingsViewModel)
+        loginScreenVisible = false
+    } else if (!authViewModel.state.isLoading && loginScreenVisible && shouldShowLoginScreen) {
+        LoginScreen(viewModel = authViewModel, settingsViewModel = settingsViewModel)
     }
 }

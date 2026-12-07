@@ -74,7 +74,7 @@ import luci.sixsixsix.powerampache2.presentation.common.LikeButton
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialog
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogOpen
 import luci.sixsixsix.powerampache2.presentation.dialogs.AddToPlaylistOrQueueDialogViewModel
-import luci.sixsixsix.powerampache2.presentation.dialogs.info.InfoDialogSong
+import luci.sixsixsix.powerampache2.presentation.dialogs.info.SongInfoInlineContent
 import luci.sixsixsix.powerampache2.presentation.models.SongUI
 import luci.sixsixsix.powerampache2.presentation.navigation.Ampache2NavGraphs
 import luci.sixsixsix.powerampache2.presentation.screens.main.viewmodel.MainEvent
@@ -108,16 +108,7 @@ fun SongDetailContent(
         }
     }
 
-    var infoDialogOpen by remember { mutableStateOf(false) }
-    if (infoDialogOpen) {
-        currentSongState?.let { song ->
-            InfoDialogSong(song = song, pluginSong) {
-                infoDialogOpen = false
-            }
-        }
-    }
-
-    var isImageScaleFit by remember { mutableStateOf(false) }
+    var showSongInfo by remember { mutableStateOf(false) }
 
     val coverImage = currentSongState?.imageUrl ?: pluginSong?.imageUrl?.let { imageUrl ->
         imageUrl.ifBlank { pluginSong.imageAlbum.ifBlank { pluginSong.imageArtist } }
@@ -131,19 +122,28 @@ fun SongDetailContent(
         Box(modifier = Modifier.weight(1f).fillMaxWidth(),
             contentAlignment = Alignment.TopEnd
         ) {
-            SongAlbumCoverArt(
-                modifier = Modifier
-                    //.weight(1f)
-                    .fillMaxWidth()
-                    .clickable { isImageScaleFit = !isImageScaleFit },
-                artUrl = coverImage,
-                contentDescription = currentSongState?.title,
-                isImageScaleFit = isImageScaleFit,
-                onSwipeLeft = { mainViewModel.onEvent(MainEvent.SkipNext) },
-                onSwipeRight = { mainViewModel.onEvent(MainEvent.SkipPrevious) }
-            )
+            val activeSong = currentSongState
+            if (showSongInfo && activeSong != null) {
+                SongInfoInlineContent(
+                    song = activeSong,
+                    songPlugin = pluginSong,
+                    modifier = Modifier.fillMaxSize(),
+                    onClick = { showSongInfo = false }
+                )
+            } else {
+                SongAlbumCoverArt(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { showSongInfo = true },
+                    artUrl = coverImage,
+                    contentDescription = currentSongState?.title,
+                    isImageScaleFit = false,
+                    onSwipeLeft = { mainViewModel.onEvent(MainEvent.SkipNext) },
+                    onSwipeRight = { mainViewModel.onEvent(MainEvent.SkipPrevious) }
+                )
+            }
 
-            if (isChromecastPluginInstalled) {
+            if (isChromecastPluginInstalled && !showSongInfo) {
                 IconButton(
                     modifier = Modifier.padding(8.dp),
                     colors = IconButtonDefaults.iconButtonColors(
@@ -156,71 +156,42 @@ fun SongDetailContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Title and artist
-        Box(Modifier.padding(horizontal = dimensionResource(id = R.dimen.player_screen_title_padding))) {
-            Column {
-                val artistName = if (currentSongState?.artists?.isNotEmpty() == true) {
-                    currentSongState?.artists?.joinToString { it.name } ?: currentSongState?.artist?.name
-                } else {
-                    currentSongState?.artist?.name
-                }
-                Text(
-                    text = artistName ?: "",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = fontDimensionResource(id = R.dimen.player_artistName_size),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .basicMarquee()
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Text(
-                    text = currentSongState?.title ?: "",
-                    fontWeight = FontWeight.Normal,
-                    fontSize = fontDimensionResource(id = R.dimen.player_songTitle_size),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    modifier = Modifier.fillMaxWidth()
-                )
+        // Single row: Like | Artist / Song title | Artist | Album
+        currentSongState?.let { song ->
+            val artistName = if (song.artists.isNotEmpty()) {
+                song.artists.joinToString { it.name }
+            } else {
+                song.artist.name
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        currentSongState?.let {
             SongDetailButtonRow(
+                artistName = artistName,
+                songTitle = song.title,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = dimensionResource(id = R.dimen.player_screen_padding)),
-                isFavourite = currentSongState?.flag == 1,
+                    .padding(horizontal = dimensionResource(id = R.dimen.player_screen_title_padding)),
+                isFavourite = song.flag == 1,
                 isLikeLoading = mainViewModel.state.isLikeLoading,
                 tint = buttonsTint
             ) { event ->
-                when(event) {
+                when (event) {
                     SongDetailButtonEvents.FAVOURITE_SONG ->
                         mainViewModel.onEvent(MainEvent.FavouriteSong)
                     SongDetailButtonEvents.GO_TO_ALBUM ->
-                        currentSongState?.album?.id?.let { albumId ->
+                        song.album.id.let { albumId ->
                             Ampache2NavGraphs.navigateToAlbum(albumId = albumId)
                             scope.launch {
                                 mainScaffoldState.bottomSheetState.partialExpand()
                             }
                         }
                     SongDetailButtonEvents.GO_TO_ARTIST ->
-                        currentSongState?.artist?.id?.let { artistId ->
+                        song.artist.id.let { artistId ->
                             Ampache2NavGraphs.navigateToArtist(artistId = artistId)
                             scope.launch {
                                 mainScaffoldState.bottomSheetState.partialExpand()
                             }
                         }
-                    SongDetailButtonEvents.SHOW_INFO ->
-                        infoDialogOpen = true
                 }
             }
         }

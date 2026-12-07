@@ -51,10 +51,10 @@ fun ArtistInfoButtonsRow(
     modifier: Modifier = Modifier,
     eventListener: (artistInfoEvent: ArtistInfoEvent) -> Unit
 ) {
-    Row(modifier = modifier
-        .padding(horizontal = dimensionResource(R.dimen.albumDetailScreen_infoSection_chipsRow_padding)),
+    Row(
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ButtonWithLoadingIndicator(
             imageVector = Icons.Outlined.AddBox,
@@ -79,9 +79,6 @@ fun ArtistInfoButtonsRow(
         ShuffleToggleButton(isGlobalShuffleOn = isGlobalShuffleOn) {
             eventListener(ArtistInfoEvent.SHUFFLE_PLAY_ARTIST)
         }
-
-        // empty space for balance
-        Box(modifier = Modifier.size(48.dp).padding(8.dp).wrapContentSize())
     }
 }
 

@@ -12,7 +12,6 @@ class MusicPlaylistManagerTest {
     private lateinit var manager: MusicPlaylistManager
 
     @Before
-    @Suppress("DEPRECATION") // the app still sets Constants.config this way
     fun setUp() {
         // Pa2Config has no defaults for these, the values do not matter for the queue
         Constants.config = Pa2Config(

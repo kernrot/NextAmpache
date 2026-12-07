@@ -58,7 +58,7 @@ internal const val multiUserCondition = " LOWER(multiUserId) == LOWER((SELECT mu
 @Dao
 interface MusicDao {
     // TODO FIXME: this is initially null because the settings table is empty
-    @Query("""SELECT session.auth AS authToken, credentials.serverUrl, settings.streamingQuality as bitrate, credentials.username as user FROM
+    @Query("""SELECT session.auth AS authToken, credentials.serverUrl, settings.streamingQuality as bitrate FROM
         (SELECT * FROM sessionentity WHERE primaryKey == '$SESSION_PRIMARY_KEY') AS session, 
         (SELECT * FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY') AS credentials,
         (SELECT * FROM localsettingsentity WHERE LOWER((SELECT username FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) == LOWER(username)) AS settings""")
@@ -161,18 +161,18 @@ interface MusicDao {
     @Query("""SELECT * FROM albumentity WHERE $multiUserCondition ORDER BY RANDOM() LIMIT 220""")
     fun getRandomAlbumsFlow(): Flow<List<AlbumEntity>>
 
-    @Query("""SELECT SUM(playCount) AS acount, a.* FROM songentity AS s, albumentity AS a 
+    @Query("""SELECT a.* FROM songentity AS s, albumentity AS a 
         WHERE a.id == s.albumId 
 		AND LOWER(s.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
         AND (a.rating >= :hideAlbumsRatedBelow OR a.rating == 0)
-        GROUP BY s.albumId ORDER BY acount DESC LIMIT 122""")
+        GROUP BY s.albumId ORDER BY SUM(playCount) DESC LIMIT 122""")
     suspend fun getMostPlayedAlbums(hideAlbumsRatedBelow: Float = Constants.config.hideAlbumsRatedBelow): List<AlbumEntity>
 
-    @Query("""SELECT SUM(playCount) AS acount, a.* FROM songentity AS s, albumentity AS a 
+    @Query("""SELECT a.* FROM songentity AS s, albumentity AS a 
         WHERE a.id == s.albumId 
 		AND LOWER(s.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
         AND (a.rating >= :hideAlbumsRatedBelow OR a.rating == 0)
-        GROUP BY s.albumId ORDER BY acount DESC LIMIT 122""")
+        GROUP BY s.albumId ORDER BY SUM(playCount) DESC LIMIT 122""")
     fun getMostPlayedAlbumsFlow(hideAlbumsRatedBelow: Float = Constants.config.hideAlbumsRatedBelow): Flow<List<AlbumEntity>>
 
 
@@ -204,7 +204,7 @@ interface MusicDao {
     @Query("""SELECT * FROM songentity WHERE playCount > 0 AND $multiUserCondition order by playCount DESC, flag DESC, rating DESC LIMIT :limit""")
     suspend fun getMostPlayedSongs(limit: Int = Constants.config.songsFrequentFetchLimit): List<SongEntity>
 
-    @Query("""SELECT history.*, song.* FROM historyentity as history, SongEntity as song 
+    @Query("""SELECT song.* FROM historyentity as history, SongEntity as song 
             WHERE LOWER(history.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
             AND song.mediaId == history.mediaId
             GROUP BY song.mediaId
@@ -245,16 +245,16 @@ interface MusicDao {
     @Query("""SELECT * FROM artistentity WHERE LOWER(id) == LOWER(:artistId) order by time DESC""")
     suspend fun getArtist(artistId: String): ArtistEntity?
 
-    @Query("""SELECT SUM(playCount) AS acount, a.* FROM songentity AS s, artistentity AS a 
+    @Query("""SELECT a.* FROM songentity AS s, artistentity AS a 
         WHERE a.id == s.artistId 
         AND LOWER(a.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
-        GROUP BY s.artistId ORDER BY acount DESC LIMIT 20""")
+        GROUP BY s.artistId ORDER BY SUM(playCount) DESC LIMIT 20""")
     suspend fun getMostPlayedArtists(): List<ArtistEntity>
 
 
 // --- ARTISTS RECOMMENDATIONS ---
 
-    @Query("""SELECT recommended.baseArtistId, artist.* from recommendedartistentity as recommended, artistentity as artist 
+    @Query("""SELECT artist.* from recommendedartistentity as recommended, artistentity as artist 
             WHERE LOWER(recommended.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
             AND LOWER(:baseArtistId) == LOWER(recommended.baseArtistId)
             AND recommended.recommendedArtistId == artist.id
@@ -262,7 +262,7 @@ interface MusicDao {
             order by timestamp DESC LIMIT 66""")
     suspend fun getRecommendedArtists(baseArtistId: String): List<ArtistEntity>
 
-    @Query("""SELECT recommended.baseArtistId, artist.* from recommendedartistentity as recommended, artistentity as artist 
+    @Query("""SELECT artist.* from recommendedartistentity as recommended, artistentity as artist 
             WHERE LOWER(recommended.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
             AND recommended.recommendedArtistId == artist.id
             GROUP BY artist.id
@@ -270,7 +270,7 @@ interface MusicDao {
     fun getRecommendedArtists(): Flow<List<ArtistEntity>>
 
     // TODO move to albums section
-    @Query("""SELECT recommended.baseArtistId, album.* from recommendedartistentity as recommended, artistentity as artist , albumentity as album 
+    @Query("""SELECT album.* from recommendedartistentity as recommended, artistentity as artist , albumentity as album 
             WHERE LOWER(recommended.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY')) 
             AND recommended.recommendedArtistId == artist.id
             AND album.artistId == artist.id
@@ -304,21 +304,21 @@ interface MusicDao {
     suspend fun insertPlaylists(companyListingEntities: List<PlaylistEntity>)
 
     @Deprecated("user other method with same name")
-    @Query("""SELECT song.*, songIds.position FROM songentity as song, 
+    @Query("""SELECT song.* FROM songentity as song, 
         (SELECT * FROM playlistsongentity WHERE LOWER(:playlistId) == LOWER(playlistId)) as songIds 
         WHERE LOWER(song.mediaId) == LOWER(songIds.songId) 
         AND LOWER(song.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == '$CREDENTIALS_PRIMARY_KEY'))
         GROUP BY LOWER(song.mediaId) ORDER BY songIds.position""")
     suspend fun getSongsFromPlaylistOld(playlistId: String): List<SongEntity>
 
-    @Query("""SELECT song.*, songIds.position FROM songentity as song, 
+    @Query("""SELECT song.* FROM songentity as song, 
         (SELECT * FROM playlistsongentity WHERE :playlistId == playlistId) as songIds 
         WHERE song.mediaId == songIds.songId
         AND song.multiUserId == :multiUserId
         GROUP BY song.mediaId ORDER BY songIds.position""")
     suspend fun getSongsFromPlaylist2(multiUserId: String, playlistId: String): List<SongEntity>
 
-    @Query("""SELECT song.*, ps.position FROM songentity AS song
+    @Query("""SELECT song.* FROM songentity AS song
     INNER JOIN playlistsongentity AS ps ON song.mediaId = ps.songId
     WHERE song.multiUserId = :multiUserId AND ps.playlistId = :playlistId
     ORDER BY ps.position""")
@@ -451,7 +451,7 @@ interface MusicDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addSongsToHistory(historyEntities: List<HistoryEntity>)
 
-    @Query("""SELECT history.*, song.* FROM historyentity as history, songentity as song 
+    @Query("""SELECT song.* FROM historyentity as history, songentity as song 
             WHERE LOWER(history.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == 'power-ampache-2-credentials'))
             AND song.mediaId == history.mediaId
 			AND song.mediaId == LOWER(:id)
@@ -459,14 +459,14 @@ interface MusicDao {
             ORDER BY lastPlayed DESC LIMIT 666""")
     suspend fun getSongFromHistory(id: String): SongEntity?
 
-    @Query("""SELECT history.*, song.* FROM historyentity as history, songentity as song 
+    @Query("""SELECT song.* FROM historyentity as history, songentity as song 
             WHERE LOWER(history.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == 'power-ampache-2-credentials')) 
             AND song.mediaId == history.mediaId
             GROUP BY history.mediaId
             ORDER BY lastPlayed DESC LIMIT :limit""")
     suspend fun getSongHistory(limit: Int = Constants.config.songsRecentFetchLimit): List<SongEntity>
 
-    @Query("""SELECT history.*, song.* FROM historyentity as history, songentity as song 
+    @Query("""SELECT song.* FROM historyentity as history, songentity as song 
             WHERE LOWER(history.multiUserId) == LOWER((SELECT multiUserId FROM credentialsentity WHERE primaryKey == 'power-ampache-2-credentials')) 
             AND song.mediaId == history.mediaId
             GROUP BY history.mediaId

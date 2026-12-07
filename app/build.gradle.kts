@@ -60,7 +60,7 @@ android {
         val versionQuote = "This version is powered by the elliptical galaxy in the Virgo Cluster"
 
         // for the AAOS-Fork
-        versionCode = versionCode!! + 10117
+        versionCode = versionCode!! + 10120
         versionName += "-next"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

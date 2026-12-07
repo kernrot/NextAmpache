@@ -98,12 +98,11 @@ object Constants {
     const val PLUGIN_AUTO_SERVICE_ID = "${PLUGIN_AUTO_ID}.PA2DataFetchService"
     const val PLUGIN_AUTO_ACTIVITY_ID = "${PLUGIN_AUTO_ID}.MainActivity"
 
-    @Deprecated("use getConfig()") lateinit var config: Pa2Config
+    @Volatile lateinit var config: Pa2Config
 
-    // TODO: use this from now
-    // calling getConfig() will ensure that the config has been fetched at app start.
+    // calling getConfig() will ensure that the remote config has been fetched at app start.
     // setConfig can be called only once, every subsequent call will be ignored.
-    // use this if waiting for the config value is important
+    // use this if waiting for the remote config value is important
     private val configDeferred = CompletableDeferred<Pa2Config>()
     suspend fun getConfig() = configDeferred.await()
     fun setConfig(value: Pa2Config) = configDeferred.complete(value)

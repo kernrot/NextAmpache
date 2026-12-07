@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -222,70 +223,21 @@ fun ArtistDetailScreen(
         }
 
         Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            containerColor = Color.Transparent,
-            topBar = {
-                ArtistDetailTopBar(
-                    navigator = navigator,
-                    artist = state.artist,
-                    isLoading = state.isLoading,
-                    scrollBehavior = scrollBehavior
-                ) { summaryOpen = !summaryOpen }
-            }
-        ) {
-            Surface(
+            containerColor = Color.Transparent
+        ) { paddingValues ->
+            Column(
                 modifier = Modifier
-                    .padding(it)
-                    .padding(top = dimensionResource(id = R.dimen.albumDetailScreen_top_padding))
-                    .background(brush = albumBackgroundGradient),
-                color = Color.Transparent
+                    .fillMaxSize()
+                    .padding(paddingValues)
             ) {
-                Column {
-                    ArtistInfoSection(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 666.dp) // any big number
-                            .padding(dimensionResource(R.dimen.albumDetailScreen_infoSection_padding)),
-                        artist = state.artist,
-                        summaryOpen = remember { mutableStateOf(false)},// TODO FIX!! do not pass mutable state!!
-                        infoPluginArtist = state.infoPluginArtist,
-                        isLikeLoading = state.isLikeLoading,
-                        isBuffering = mainViewModel.isBuffering,
-                        isPlayLoading = mainViewModel.isPlayLoading(),
-                        isPlaylistEditLoading = addToPlaylistOrQueueDialogViewModel.state.isPlaylistEditLoading || state.isLoading,
-                        isGlobalShuffleOn = isGlobalShuffleOn,
-                        eventListener = { event ->
-                            when(event) {
-                                ArtistInfoEvent.SHARE_ARTIST -> { }
-                                ArtistInfoEvent.FAVOURITE_ARTIST ->
-                                    viewModel.onEvent(ArtistDetailEvent.OnFavouriteArtist)
-                                ArtistInfoEvent.PLAY_ARTIST -> {
-                                    if (state.isLoading) return@ArtistInfoSection
-
-                                    viewModel.fetchSongsFromArtist { songs ->
-                                        // fetch songs, then play
-                                        if (!isGlobalShuffleOn) {
-                                            // add next to the list and skip to the top of the album (which is next)
-                                            mainViewModel.onEvent(MainEvent.AddSongsToQueueAndPlay(songs[0], songs))
-                                        } else {
-                                            mainViewModel.onEvent(MainEvent.AddSongsToQueueAndPlayShuffled(songs))
-                                        }
-                                    }
-                                }
-                                ArtistInfoEvent.SHUFFLE_PLAY_ARTIST ->
-                                    viewModel.onEvent(ArtistDetailEvent.OnShufflePlaylistToggle)
-                                ArtistInfoEvent.ADD_ARTIST_TO_PLAYLIST -> {
-                                    viewModel.fetchSongsFromArtist { songs ->
-                                        playlistsDialogOpen = AddToPlaylistOrQueueDialogOpen(
-                                            isOpen = true,
-                                            songs = songs
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    )
-
+                // Content on top
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .background(brush = albumBackgroundGradient),
+                    color = Color.Transparent
+                ) {
                     SwipeRefresh(
                         state = swipeRefreshState,
                         onRefresh = { viewModel.onEvent(ArtistDetailEvent.Fetch(state.artist.id)) }
@@ -313,6 +265,62 @@ fun ArtistDetailScreen(
                         if (state.isLoading && state.albums.isEmpty()) {
                             LoadingScreen()
                         }
+                    }
+                }
+
+                // Header at the bottom (tapping header calls back button)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { navigator.navigateUp() },
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                        ArtistInfoSection(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(dimensionResource(R.dimen.albumDetailScreen_infoSection_padding)),
+                            artist = state.artist,
+                            summaryOpen = remember { mutableStateOf(false) },
+                            infoPluginArtist = state.infoPluginArtist,
+                            isLikeLoading = state.isLikeLoading,
+                            isBuffering = mainViewModel.isBuffering,
+                            isPlayLoading = mainViewModel.isPlayLoading(),
+                            isPlaylistEditLoading = addToPlaylistOrQueueDialogViewModel.state.isPlaylistEditLoading || state.isLoading,
+                            isGlobalShuffleOn = isGlobalShuffleOn,
+                            isLoading = state.isLoading,
+                            onBackClick = { navigator.navigateUp() },
+                            onInfoClick = { summaryOpen = !summaryOpen },
+                            eventListener = { event ->
+                                when(event) {
+                                    ArtistInfoEvent.SHARE_ARTIST -> { }
+                                    ArtistInfoEvent.FAVOURITE_ARTIST ->
+                                        viewModel.onEvent(ArtistDetailEvent.OnFavouriteArtist)
+                                    ArtistInfoEvent.PLAY_ARTIST -> {
+                                        if (state.isLoading) return@ArtistInfoSection
+
+                                        viewModel.fetchSongsFromArtist { songs ->
+                                            if (!isGlobalShuffleOn) {
+                                                mainViewModel.onEvent(MainEvent.AddSongsToQueueAndPlay(songs[0], songs))
+                                            } else {
+                                                mainViewModel.onEvent(MainEvent.AddSongsToQueueAndPlayShuffled(songs))
+                                            }
+                                        }
+                                    }
+                                    ArtistInfoEvent.SHUFFLE_PLAY_ARTIST ->
+                                        viewModel.onEvent(ArtistDetailEvent.OnShufflePlaylistToggle)
+                                    ArtistInfoEvent.ADD_ARTIST_TO_PLAYLIST -> {
+                                        viewModel.fetchSongsFromArtist { songs ->
+                                            playlistsDialogOpen = AddToPlaylistOrQueueDialogOpen(
+                                                isOpen = true,
+                                                songs = songs
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        )
                     }
                 }
             }

@@ -181,63 +181,79 @@ fun MediaInfoDialogContainer(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-                    // Scrollable Content Sections
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (details.isNotEmpty()) {
-                            InfoSectionCard(entries = details)
-                        }
+                    MediaInfoBody(
+                        details = details,
+                        description = description,
+                        chipSections = chipSections,
+                        technicalDetails = technicalDetails
+                    )
+                }
+            }
+        }
+    }
+}
 
-                        if (!description.isNullOrBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = description,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(14.dp)
-                                )
-                            }
-                        }
+@Composable
+fun MediaInfoBody(
+    details: List<Pair<String, String>> = emptyList(),
+    description: String? = null,
+    chipSections: List<Pair<String, List<String>>> = emptyList(),
+    technicalDetails: List<Pair<String, String>> = emptyList(),
+    modifier: Modifier = Modifier
+) {
+    // Scrollable Content Sections
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (details.isNotEmpty()) {
+            InfoSectionCard(entries = details)
+        }
 
-                        chipSections.forEach { (sectionTitle, chips) ->
-                            if (chips.isNotEmpty()) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(modifier = Modifier.padding(14.dp)) {
-                                        Text(
-                                            text = sectionTitle,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        MusicChips(attributes = chips) { }
-                                    }
-                                }
-                            }
-                        }
+        if (!description.isNullOrBlank()) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(14.dp)
+                )
+            }
+        }
 
-                        if (technicalDetails.isNotEmpty()) {
-                            InfoSectionCard(
-                                sectionTitle = "Details",
-                                entries = technicalDetails
-                            )
-                        }
+        chipSections.forEach { (sectionTitle, chips) ->
+            if (chips.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = sectionTitle,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        MusicChips(attributes = chips) { }
                     }
                 }
             }
+        }
+
+        if (technicalDetails.isNotEmpty()) {
+            InfoSectionCard(
+                sectionTitle = "Details",
+                entries = technicalDetails
+            )
         }
     }
 }

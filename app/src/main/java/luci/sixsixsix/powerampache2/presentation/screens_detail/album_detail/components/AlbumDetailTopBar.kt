@@ -25,15 +25,17 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
@@ -88,9 +90,20 @@ fun AlbumDetailTopBar(
         )
     }
 
-    LargeTopAppBar(
-        modifier = Modifier.background(Color.Transparent),
-        colors = TopAppBarDefaults.largeTopAppBarColors(
+    val onBackClick = {
+        if (!isEditingPlaylist) {
+            navigator.navigateUp()
+        } else {
+            exitWarningVisible = true
+        }
+    }
+
+    TopAppBar(
+        modifier = Modifier
+            .background(Color.Transparent)
+            .clickable { onBackClick() },
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             scrolledContainerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -98,7 +111,7 @@ fun AlbumDetailTopBar(
             Text(
                 modifier = Modifier
                     .basicMarquee()
-                    .padding(15.dp),
+                    .padding(horizontal = 8.dp),
                 text = "${album.name} - ${album.artist.name}",
                 maxLines = 1,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -112,16 +125,11 @@ fun AlbumDetailTopBar(
                     )
                 ),
                 fontSize = fontDimensionResource(id = R.dimen.albumDetail_title_fontSize)
-
             )
         },
         navigationIcon = {
             CircleBackButton {
-                if (!isEditingPlaylist) {
-                    navigator.navigateUp()
-                } else {
-                    exitWarningVisible = true
-                }
+                onBackClick()
             }
         },
         scrollBehavior = scrollBehavior,
